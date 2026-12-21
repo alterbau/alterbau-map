@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>旧建築の地図 by 日刊旧建築</title>
-  <meta name="description" content="現在地や地図上の場所から、近くの旧建築（現存・現存しない・不明）と @alterbau の記録をたどるアーカイブマップ。年代別航空写真・標高図に切り替えて閲覧できます。">
+  <title>日刊旧建築の地図</title>
+  <meta name="description" content="「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるアーカイブマップ。網羅的な一覧ではなく、現存・現存しない・不明の別とともに扱った記録の所在を示しています。年代別航空写真・標高図に切り替えて閲覧できます。">
   <meta name="theme-color" content="#f3f5f8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -495,10 +495,10 @@
       color: var(--ink);
     }
     .brand-by {
-      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      font-family: var(--font-num);
       font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 0.06em;
+      font-weight: 500;
+      letter-spacing: 0.03em;
       color: var(--ink-2);
       white-space: nowrap;
     }
@@ -507,7 +507,7 @@
       font-family: var(--font-num);
       font-size: 10.5px;
       font-weight: 500;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--ink-3);
     }
@@ -1044,7 +1044,7 @@
       font-family: var(--font-num);
       font-size: 10.5px;
       font-weight: 500;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--ink-3);
     }
@@ -1232,8 +1232,8 @@
         line-height: 1.2;
         white-space: nowrap;
       }
-      .brand-by { font-size: 10.5px; letter-spacing: 0.04em; }
-      .brand-en { margin: 1px 0 0; font-size: 8.5px; letter-spacing: 0.12em; }
+      .brand-by { font-size: 10.5px; letter-spacing: 0.02em; }
+      .brand-en { margin: 1px 0 0; font-size: 8.5px; letter-spacing: 0.1em; }
       .head-gsi { display: inline; }
       .about-btn { width: 32px; height: 32px; margin: 0; }
       .about-btn svg { width: 18px; height: 18px; }
@@ -1252,7 +1252,7 @@
 </head>
 <body>
   <div id="stage" class="stage">
-    <div id="map" role="application" aria-label="旧建築アーカイブマップ"></div>
+    <div id="map" role="application" aria-label="日刊旧建築の地図"></div>
 
     <!-- 中央照準（地図移動中のみ表示・検索中心の目安） -->
     <div id="mapCrosshair" class="map-crosshair" aria-hidden="true">
@@ -1326,7 +1326,7 @@
     </button>
 
     <!-- 左パネル（PC）/ 固定下部パネル（スマホ） -->
-    <aside id="panel" class="panel glass-strong" aria-label="旧建築インデックス">
+    <aside id="panel" class="panel glass-strong" aria-label="日刊旧建築の記録一覧">
       <!-- PCではヘッダー、スマホではorder:5でフッタータイトル -->
       <header id="panelHead" class="panel-head">
         <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -1465,10 +1465,10 @@
         <div class="head-row">
           <div>
             <div class="brand-row">
-              <h1 class="brand-title">旧建築の地図</h1>
-              <span class="brand-by">by 日刊旧建築</span>
+              <h1 class="brand-title">日刊旧建築の地図</h1>
+              <span class="brand-by">@alterbau</span>
             </div>
-            <p class="brand-en" lang="en">Map of Old Buildings<span class="head-gsi"> / 出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span></p>
+            <p class="brand-en" lang="en">@alterbau Archive Map<span class="head-gsi"> / 出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span></p>
           </div>
           <button id="aboutBtn" class="about-btn" type="button" aria-haspopup="dialog" aria-label="この地図について">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.3"/></svg>
@@ -1514,11 +1514,11 @@
       </div>
 
       <div id="list" class="list">
-        <div class="empty">周辺の旧建築を取得しています…</div>
+        <div class="empty">周辺の記録を取得しています…</div>
       </div>
 
       <footer class="panel-foot">
-        <span>位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。</span>
+        <span>位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。</span>
         <span class="copy">© 日刊旧建築（@alterbau）</span>
       </footer>
     </aside>
@@ -1529,20 +1529,20 @@
     <div class="about-inner">
       <div class="about-head">
         <div>
-          <h2 id="aboutTitle" class="about-title" tabindex="-1" autofocus>旧建築の地図</h2>
-          <p class="about-en" lang="en">Map of Old Buildings</p>
+          <h2 id="aboutTitle" class="about-title" tabindex="-1" autofocus>日刊旧建築の地図</h2>
+          <p class="about-en" lang="en">@alterbau Archive Map</p>
         </div>
         <button id="aboutCloseBtn" class="lp-close" type="button" aria-label="閉じる">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
       </div>
 
-      <p class="about-lead">「日刊旧建築」（@alterbau）で紹介してきた旧い建物を、地図の上でたどるためのアーカイブです。いまも残る建物だけでなく、解体されたり失われたりした建物の記録も、その場所に残しています。</p>
+      <p class="about-lead">「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるための地図です。旧い建物を網羅した一覧ではありませんが、現存するものも解体されたものも、扱った記録の所在をその場所に残しています。</p>
 
       <section class="about-sec">
         <h3 class="about-h">使い方</h3>
         <ol class="about-steps">
-          <li><span class="about-num">1</span><span>「現在地から探す」を押すか、地図を動かして「このエリアを検索」。近い順に最大25件を表示します。</span></li>
+          <li><span class="about-num">1</span><span>「現在地から探す」を押すか、地図を動かして「このエリアを検索」。取り上げた建物から、近い順に最大25件を表示します。</span></li>
           <li><span class="about-num">2</span><span>建物を選ぶと、@alterbau の記録やGoogleマップを開けます。</span></li>
           <li><span class="about-num">3</span><span>右上の地図ボタンで、昭和戦前から平成初めまでの航空写真や標高図に切り替えられます。かつての街の姿と見比べてみてください。</span></li>
         </ol>
@@ -1557,7 +1557,7 @@
         </ul>
       </section>
 
-      <p class="about-note">位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。地図と航空写真の出典は国土地理院です。</p>
+      <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。地図と航空写真の出典は国土地理院です。</p>
 
       <button id="aboutOkBtn" class="btn-gps" type="button">地図を見る</button>
     </div>
@@ -2165,8 +2165,8 @@
           const empty = document.createElement('div');
           empty.className = 'empty';
           empty.textContent = currentItems.length === 0
-            ? '半径' + formatRadius(lastQuery.radius) + '以内に登録された旧建築が見つかりませんでした。地図を動かすか、範囲を広げて再検索してみてください。'
-            : '現在の絞り込み条件に該当する建物がありません。上の「印」を押して表示を切り替えてください。';
+            ? '半径' + formatRadius(lastQuery.radius) + '以内に、日刊旧建築で取り上げた記録はありません。地図を動かすか、範囲を広げて再検索してみてください。'
+            : '現在の絞り込み条件に該当する記録がありません。上の「印」を押して表示を切り替えてください。';
           listEl.appendChild(empty);
           return;
         }
@@ -2242,7 +2242,7 @@
         if (isCapped) {
           const capNote = document.createElement('div');
           capNote.className = 'list-cap-note';
-          capNote.textContent = '近い順の最大' + MAX_RESULTS + '件を表示しています。範囲を狭めるか、地図を動かして検索するとほかの建物も見られます。';
+          capNote.textContent = '取り上げた記録から、近い順の最大' + MAX_RESULTS + '件を表示しています。範囲を狭めるか、地図を動かして検索するとほかの記録も見られます。';
           listEl.appendChild(capNote);
         }
       }
@@ -2368,12 +2368,12 @@
         if (currentItems.length > 0) {
           const nearest = currentItems[0];
           const stLabel = STATUS_META[normalizeStatus(nearest.status)].label;
-          text = 'この場所から半径' + rText + '以内に旧建築が' + currentItems.length + '件' +
+          text = 'この場所から半径' + rText + '以内に日刊旧建築の記録が' + currentItems.length + '件' +
             (currentItems.length >= MAX_RESULTS ? '（最大' + MAX_RESULTS + '件表示）' : '') +
             '。最寄りは『' + nearest.name + '』（' + stLabel + '・約' +
             formatDist(nearest.dist_m) + '）。' + layerTag + ' #日刊旧建築\n' + mapUrl;
         } else {
-          text = '現在地周辺の旧建築と記録をたどる「旧建築の地図 by 日刊旧建築」' + layerTag + ' #日刊旧建築\n' + mapUrl;
+          text = '「日刊旧建築」（@alterbau）で取り上げた建物の記録を場所からたどる「日刊旧建築の地図」' + layerTag + ' #日刊旧建築\n' + mapUrl;
         }
         window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
       });
