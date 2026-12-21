@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>旧建築の地図 by 日刊旧建築</title>
-  <meta name="description" content="現在地や地図上の場所から、近くの旧建築（現存・解体・滅失など）と @alterbau の記録をたどるアーカイブマップ。年代別航空写真・標高図に切り替えて閲覧できます。">
+  <meta name="description" content="現在地や地図上の場所から、近くの旧建築（現存・現存しない・不明）と @alterbau の記録をたどるアーカイブマップ。年代別航空写真・標高図に切り替えて閲覧できます。">
   <meta name="theme-color" content="#f3f5f8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,14 +34,13 @@
       --glass-border: rgba(255, 255, 255, 0.92);
       --glass-blur: blur(22px) saturate(1.7);
 
-      /* 「印」6区分（形＋色で識別） */
-      --st-existing: #0f764a;
-      --st-demolished: #c2272d;
-      --st-reopen: #1d5ca8;
-      --st-pending: #b86200;
-      --st-lost: #3f444c;
+      /* 「印」3区分（形＋色で識別） */
+      --st-existing: #339980;
+      --st-existing-ink: #1e6f5d;
+      --st-gone: #3f444c;
       --st-unknown: #6b7280;
-      --st-other: #8c929c;
+      --ui-warn: #b86200;
+      --ui-err: #c2272d;
 
       --font-sans: "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
       --font-num: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
@@ -576,7 +575,7 @@
       text-decoration: none;
     }
 
-    /* 図記号マーク */
+    /* 図記号マーク（3区分） */
     .sym {
       display: inline-block;
       width: 10px;
@@ -587,26 +586,6 @@
       box-sizing: border-box;
     }
     .sym--solid { background: var(--sym-color); }
-    .sym--ring {
-      background: #ffffff;
-      border: 2.5px solid var(--sym-color);
-    }
-    .sym--ring-dot {
-      background: #ffffff;
-      border: 2px solid var(--sym-color);
-    }
-    .sym--ring-dot::after {
-      content: "";
-      position: absolute;
-      inset: 2px;
-      border-radius: 50%;
-      background: var(--sym-color);
-    }
-    .sym--diamond {
-      background: var(--sym-color);
-      border-radius: 2px;
-      transform: rotate(45deg) scale(0.84);
-    }
     .sym--dashed {
       background: #f4f5f7;
       border: 2px dashed var(--sym-color);
@@ -641,14 +620,14 @@
       flex-shrink: 0;
     }
     .status-wrap.is-loading .status-dot {
-      background: var(--st-pending);
+      background: var(--ui-warn);
       animation: pulse 1.1s ease-in-out infinite;
     }
     .status-wrap.is-error {
-      color: var(--st-demolished);
+      color: var(--ui-err);
       font-weight: 700;
     }
-    .status-wrap.is-error .status-dot { background: var(--st-demolished); }
+    .status-wrap.is-error .status-dot { background: var(--ui-err); }
     @keyframes pulse {
       0%, 100% { opacity: 0.35; }
       50% { opacity: 1; }
@@ -785,7 +764,7 @@
       border: 1px solid var(--line);
       font-size: 12px;
       font-weight: 700;
-      color: var(--sym-color);
+      color: var(--tag-color, var(--sym-color));
       line-height: 1.45;
     }
     .entry-links {
@@ -848,46 +827,13 @@
       border-radius: 50%;
       background: var(--pin-color);
       border: 2.5px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
     }
-    .ab-pin--ring {
+    .ab-pin--dashed {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #ffffff;
-      border: 4px solid var(--pin-color);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.44);
-    }
-    .ab-pin--ring-dot {
-      width: 19px;
-      height: 19px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3px solid var(--pin-color);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.44);
-      position: relative;
-    }
-    .ab-pin--ring-dot::after {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border-radius: 50%;
-      background: var(--pin-color);
-    }
-    .ab-pin--diamond {
-      width: 16px;
-      height: 16px;
-      border-radius: 3px;
-      background: var(--pin-color);
-      border: 2.5px solid #ffffff;
-      transform: rotate(45deg);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-    }
-    .ab-pin--dashed {
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.96);
       border: 2.5px dashed var(--pin-color);
       box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
     }
@@ -902,9 +848,6 @@
     .ab-pin-wrap.is-active .ab-pin {
       transform: scale(1.42);
       box-shadow: 0 0 0 6px rgba(47, 111, 237, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
-    }
-    .ab-pin-wrap.is-active .ab-pin--diamond {
-      transform: rotate(45deg) scale(1.36);
     }
 
     /* 地図ポップアップ（ガラス） */
@@ -1103,18 +1046,20 @@
       padding: 0;
       list-style: none;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
       gap: 8px;
     }
     .about-legend li {
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 8px 10px;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 8px;
       border-radius: var(--r-md);
       background: var(--bg-sub);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .about-note {
       margin: 0;
@@ -1300,7 +1245,7 @@
       </button>
 
       <header class="panel-head">
-        <!-- タイトルバック：街並みの単線立面図（実線＝現存／破線＝解体・滅失） -->
+        <!-- タイトルバック：街並みの単線立面図（実線＝現存／破線＝現存しない） -->
         <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <!-- ベースライン -->
           <line vector-effect="non-scaling-stroke" x1="0" y1="79.2" x2="560" y2="79.2"/>
@@ -1436,7 +1381,7 @@
             <line vector-effect="non-scaling-stroke" x1="543" y1="71" x2="543" y2="79.2"/>
           </g>
 
-          <!-- 破線の建物群（解体・滅失した記憶のシルエット） -->
+          <!-- 破線の建物群（現存しない記憶のシルエット） -->
           <g stroke-dasharray="2.4 2.1" opacity="0.78">
             <!-- 左寄り：破線の町家・商店 -->
             <polygon vector-effect="non-scaling-stroke" points="152,61 159,54 179,54 186,61"/>
@@ -1559,11 +1504,8 @@
       <section class="about-sec">
         <h3 class="about-h">印の見方</h3>
         <ul class="about-legend">
-          <li><span class="sym sym--solid" style="--sym-color:#0f764a" aria-hidden="true"></span>現存</li>
-          <li><span class="sym sym--ring" style="--sym-color:#c2272d" aria-hidden="true"></span>解体</li>
-          <li><span class="sym sym--ring-dot" style="--sym-color:#1d5ca8" aria-hidden="true"></span>再開予定</li>
-          <li><span class="sym sym--diamond" style="--sym-color:#b86200" aria-hidden="true"></span>行方未定</li>
-          <li><span class="sym sym--dashed" style="--sym-color:#3f444c" aria-hidden="true"></span>滅失</li>
+          <li><span class="sym sym--solid" style="--sym-color:#339980" aria-hidden="true"></span>現存</li>
+          <li><span class="sym sym--dashed" style="--sym-color:#3f444c" aria-hidden="true"></span>現存しない</li>
           <li><span class="sym sym--muted" style="--sym-color:#6b7280" aria-hidden="true"></span>不明</li>
         </ul>
       </section>
@@ -1608,16 +1550,12 @@
         { id: 'relief',        group: 'terrain', name: '色別標高図',   sub: '土地の高さ',       short: '色別標高図',     url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
       ];
 
-      // 「印」列6区分＋未分類（形＋色で識別）
-      const STATUS_ORDER = ['現存', '解体', '再開予定', '行方未定', '滅失', '不明', ''];
+      // 「印」3区分（形＋色で識別／旧6区分・空欄を自動集約）
+      const STATUS_ORDER = ['現存', '現存しない', '不明'];
       const STATUS_META = {
-        '現存':     { label: '現存',     color: '#0f764a', shape: 'solid' },
-        '解体':     { label: '解体',     color: '#c2272d', shape: 'ring' },
-        '再開予定': { label: '再開予定', color: '#1d5ca8', shape: 'ring-dot' },
-        '行方未定': { label: '行方未定', color: '#b86200', shape: 'diamond' },
-        '滅失':     { label: '滅失',     color: '#3f444c', shape: 'dashed' },
-        '不明':     { label: '不明',     color: '#6b7280', shape: 'muted' },
-        '':         { label: '未分類',   color: '#8c929c', shape: 'muted' },
+        '現存':       { label: '現存',       color: '#339980', textColor: '#1e6f5d', shape: 'solid' },
+        '現存しない': { label: '現存しない', color: '#3f444c', textColor: '#3f444c', shape: 'dashed' },
+        '不明':       { label: '不明',       color: '#6b7280', textColor: '#5b6370', shape: 'muted' },
       };
 
       const ZOOM_BY_RADIUS = { 500: 16, 1000: 15, 3000: 14, 5000: 13, 10000: 12, 20000: 11 };
@@ -1732,7 +1670,10 @@
 
       function normalizeStatus(raw) {
         const s = String(raw == null ? '' : raw).trim();
-        return Object.prototype.hasOwnProperty.call(STATUS_META, s) ? s : '';
+        if (s === '現存') return '現存';
+        if (s === '現存しない' || s === '解体' || s === '滅失') return '現存しない';
+        // 空欄（未分類）・不明・行方未定・再開予定・その他は「不明」へ寄せる
+        return '不明';
       }
 
       function formatDist(m) {
@@ -2004,7 +1945,7 @@
 
           const popHtml =
             '<div class="pop-meta-top">' +
-              '<span class="st-tag" style="--sym-color:' + meta.color + '">' +
+              '<span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '">' +
                 '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
                 escapeHtml(meta.label) +
               '</span>' +
@@ -2033,7 +1974,7 @@
               '<span class="entry-dist">' + escapeHtml(distStr) + '</span>' +
             '</div>' +
             '<div class="entry-bottom">' +
-              '<span class="st-tag" style="--sym-color:' + meta.color + '">' +
+              '<span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '">' +
                 '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
                 escapeHtml(meta.label) +
               '</span>' +
