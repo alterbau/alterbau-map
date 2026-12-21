@@ -311,3 +311,485 @@
     }
     #map {
       width: 100%;
+      height: 100%;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      min-width: 180px;
+    }
+    .pop-title {
+      margin: 0 0 5px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .pop-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .pop-links {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .pop-links a {
+      color: #1f4f7a;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* フッター（注意書き） */
+    .foot {
+      padding: 6px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    /* スマホ対応 */
+    @media (max-width: 767px) {
+      .brand .sub { display: none; }
+      .status-msg {
+        width: 100%;
+        margin-left: 0;
+      }
+      .main {
+        flex-direction: column-reverse;
+      }
+      .map-wrap {
+        flex: none;
+        height: 50%;
+        min-height: 240px;
+      }
+      .sidebar {
+        width: 100%;
+        flex: 1;
+        border-right: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>日刊旧建築 現在地マップ</h1>
+        <span class="sub">@alterbau アーカイブ連動</span>
+      </div>
+      <div class="top-actions">
+        <button id="shareBtn" class="top-link" type="button">Xで共有</button>
+        <a class="top-link" href="https://x.com/alterbau" target="_blank" rel="noopener noreferrer">@alterbau</a>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="gpsBtn" class="btn btn-primary" type="button">現在地から探す</button>
+      <button id="centerBtn" class="btn" type="button">この場所を中心に検索</button>
+      <label class="select-wrap" for="radiusSelect">
+        半径
+        <select id="radiusSelect">
+          <option value="500">500m</option>
+          <option value="1000">1km</option>
+          <option value="3000" selected>3km</option>
+          <option value="5000">5km</option>
+          <option value="10000">10km</option>
+          <option value="20000">20km</option>
+        </select>
+      </label>
+      <span id="statusMsg" class="status-msg">読み込み準備中…</span>
+    </div>
+
+    <div id="filters" class="filters" aria-label="状態で絞り込み">
+      <span class="filter-label">印（取得分を絞込）：</span>
+    </div>
+
+    <main class="main">
+      <aside class="sidebar">
+        <div id="listMeta" class="list-meta">周辺最大25件を取得して近い順に表示します。</div>
+        <div id="list" class="list">
+          <div class="empty">地図を読み込んでいます…</div>
+        </div>
+      </aside>
+      <div class="map-wrap">
+        <div id="map" role="application" aria-label="旧建築マップ"></div>
+      </div>
+    </main>
+
+    <footer class="foot">
+      ※位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。｜ © 日刊旧建築 (@alterbau)
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // Cloudflare Worker の公開URL（末尾のスラッシュなし）
+      const API_BASE = 'https://alterbau-map-api.alterbau-g.workers.dev';
+
+      // 初期表示（東京駅周辺）
+      const INITIAL_LAT = 35.6812;
+      const INITIAL_LNG = 139.7671;
+
+      // 「印」列の6区分＋未分類の定義
+      const STATUS_ORDER = ['現存', '解体', '再開予定', '行方未定', '滅失', '不明', ''];
+      const STATUS_META = {
+        '現存':     { label: '現存',     color: '#1f6f5b' },
+        '解体':     { label: '解体',     color: '#b33a3a' },
+        '再開予定': { label: '再開予定', color: '#2b5f8f' },
+        '行方未定': { label: '行方未定', color: '#b87b1e' },
+        '滅失':     { label: '滅失',     color: '#555b61' },
+        '不明':     { label: '不明',     color: '#8a8f98' },
+        '':         { label: '未分類',   color: '#9aa0a6' },
+      };
+
+      const activeStatuses = new Set(STATUS_ORDER);
+      let currentItems = [];
+      let lastQuery = { lat: INITIAL_LAT, lng: INITIAL_LNG, radius: 3000 };
+      let fetchSeq = 0;
+
+      const gpsBtn = document.getElementById('gpsBtn');
+      const centerBtn = document.getElementById('centerBtn');
+      const radiusSelect = document.getElementById('radiusSelect');
+      const statusMsg = document.getElementById('statusMsg');
+      const filtersEl = document.getElementById('filters');
+      const listMetaEl = document.getElementById('listMeta');
+      const listEl = document.getElementById('list');
+      const shareBtn = document.getElementById('shareBtn');
+
+      // 地図初期化（国土地理院・淡色地図）
+      const map = L.map('map', { zoomControl: true }).setView([INITIAL_LAT, INITIAL_LNG], 14);
+      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>',
+      }).addTo(map);
+
+      const overlayLayer = L.layerGroup().addTo(map);
+      const markerLayer = L.layerGroup().addTo(map);
+      const markersByIdx = new Map();
+
+      function normalizeStatus(raw) {
+        const s = String(raw == null ? '' : raw).trim();
+        return Object.prototype.hasOwnProperty.call(STATUS_META, s) ? s : '';
+      }
+
+      function formatDist(m) {
+        if (!Number.isFinite(m)) return '';
+        if (m < 1000) return Math.round(m) + 'm';
+        return (m / 1000).toFixed(1) + 'km';
+      }
+
+      function formatRadius(m) {
+        return m >= 1000 ? (m / 1000) + 'km' : m + 'm';
+      }
+
+      function safePostUrl(raw) {
+        const s = String(raw == null ? '' : raw).trim();
+        if (!s) return '';
+        try {
+          const u = new URL(s);
+          return u.protocol === 'https:' ? u.href : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function setStatus(text, isError) {
+        statusMsg.textContent = text;
+        statusMsg.classList.toggle('error', Boolean(isError));
+      }
+
+      function renderFilters() {
+        const counts = {};
+        STATUS_ORDER.forEach((k) => { counts[k] = 0; });
+        currentItems.forEach((it) => {
+          counts[normalizeStatus(it.status)]++;
+        });
+
+        // ラベル以外のチップを作り直す
+        while (filtersEl.children.length > 1) {
+          filtersEl.removeChild(filtersEl.lastChild);
+        }
+
+        STATUS_ORDER.forEach((key) => {
+          const meta = STATUS_META[key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (activeStatuses.has(key) ? '' : ' off');
+          btn.setAttribute('aria-pressed', String(activeStatuses.has(key)));
+          btn.innerHTML =
+            '<span class="dot" style="background:' + meta.color + '"></span>' +
+            '<span>' + escapeHtml(meta.label) + '</span>' +
+            '<span class="cnt">' + counts[key] + '</span>';
+          btn.addEventListener('click', () => {
+            if (activeStatuses.has(key)) {
+              activeStatuses.delete(key);
+            } else {
+              activeStatuses.add(key);
+            }
+            renderFilters();
+            renderResults();
+          });
+          filtersEl.appendChild(btn);
+        });
+      }
+
+      function highlightCard(idx, shouldScroll) {
+        const cards = listEl.querySelectorAll('.card');
+        cards.forEach((c) => c.classList.remove('active'));
+        const target = listEl.querySelector('.card[data-idx="' + idx + '"]');
+        if (target) {
+          target.classList.add('active');
+          if (shouldScroll) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      }
+
+      function drawSearchArea(lat, lng, radiusM) {
+        overlayLayer.clearLayers();
+        L.circle([lat, lng], {
+          radius: radiusM,
+          color: '#22303c',
+          weight: 1.5,
+          opacity: 0.45,
+          fillColor: '#22303c',
+          fillOpacity: 0.05,
+          interactive: false,
+        }).addTo(overlayLayer);
+
+        L.circleMarker([lat, lng], {
+          radius: 6,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#1d4ed8',
+          fillOpacity: 1,
+          interactive: false,
+        }).addTo(overlayLayer);
+      }
+
+      function renderResults() {
+        markerLayer.clearLayers();
+        markersByIdx.clear();
+        listEl.innerHTML = '';
+
+        const filtered = [];
+        currentItems.forEach((it, idx) => {
+          const stKey = normalizeStatus(it.status);
+          if (activeStatuses.has(stKey)) {
+            filtered.push({ it, idx, stKey });
+          }
+        });
+
+        listMetaEl.textContent =
+          '半径' + formatRadius(lastQuery.radius) + '以内の近い順：取得' +
+          currentItems.length + '件中 ' + filtered.length + '件を表示（上限25件）';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = currentItems.length === 0
+            ? 'この範囲には登録された旧建築が見つかりませんでした。地図を動かすか、半径を広げて再検索してみてください。'
+            : '現在の絞り込み条件に当てはまる建物がありません。上の「印」チップを押して表示を切り替えてください。';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(({ it, idx, stKey }) => {
+          const meta = STATUS_META[stKey];
+          const postUrl = safePostUrl(it.url);
+          const gmapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
+            encodeURIComponent(it.lat + ',' + it.lng);
+          const distStr = formatDist(it.dist_m);
+
+          // 地図ピン
+          const marker = L.circleMarker([it.lat, it.lng], {
+            radius: 8,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: meta.color,
+            fillOpacity: 0.92,
+          }).addTo(markerLayer);
+
+          const popHtml =
+            '<div class="pop-title">' + escapeHtml(it.name) + '</div>' +
+            '<div class="pop-meta">' +
+              '<span class="badge" style="background:' + meta.color + '">' + escapeHtml(meta.label) + '</span>' +
+              '<span>約' + escapeHtml(distStr) + '</span>' +
+            '</div>' +
+            '<div class="pop-links">' +
+              (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer">@alterbau の記録を見る</a>' : '') +
+              '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer">Googleマップで場所を開く</a>' +
+            '</div>';
+
+          marker.bindPopup(popHtml);
+          marker.on('click', () => {
+            highlightCard(idx, true);
+          });
+          markersByIdx.set(idx, marker);
+
+          // 一覧カード
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.dataset.idx = String(idx);
+          card.innerHTML =
+            '<div class="card-head">' +
+              '<h2 class="card-title">' + escapeHtml(it.name) + '</h2>' +
+              '<span class="card-dist">約' + escapeHtml(distStr) + '</span>' +
+            '</div>' +
+            '<div class="card-meta">' +
+              '<span class="badge" style="background:' + meta.color + '">' + escapeHtml(meta.label) + '</span>' +
+            '</div>' +
+            '<div class="card-links">' +
+              (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer">@alterbau の記録</a>' : '') +
+              '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer">Googleマップ</a>' +
+            '</div>';
+
+          card.addEventListener('click', (ev) => {
+            if (ev.target && ev.target.closest('a')) return;
+            highlightCard(idx, false);
+            const m = markersByIdx.get(idx);
+            if (m) {
+              map.setView([it.lat, it.lng], Math.max(map.getZoom(), 15));
+              m.openPopup();
+            }
+          });
+
+          listEl.appendChild(card);
+        });
+      }
+
+      async function fetchNearby(lat, lng, radiusM, shouldFitMap) {
+        const seq = ++fetchSeq;
+        lastQuery = { lat, lng, radius: radiusM };
+        drawSearchArea(lat, lng, radiusM);
+        setStatus('周辺を検索中…', false);
+
+        const endpoint =
+          API_BASE +
+          '/api/nearby?lat=' + encodeURIComponent(lat.toFixed(5)) +
+          '&lng=' + encodeURIComponent(lng.toFixed(5)) +
+          '&radius=' + encodeURIComponent(radiusM);
+
+        try {
+          const res = await fetch(endpoint, { method: 'GET' });
+          if (seq !== fetchSeq) return;
+
+          if (!res.ok) {
+            let errMsg = '取得エラー (HTTP ' + res.status + ')';
+            if (res.status === 400) {
+              errMsg = '日本国内の範囲に地図を合わせて検索してください。';
+            } else if (res.status === 403) {
+              errMsg = 'このURLからのアクセスは許可されていません。GitHub Pages上から開いてください。';
+            }
+            setStatus(errMsg, true);
+            return;
+          }
+
+          const data = await res.json();
+          if (seq !== fetchSeq) return;
+
+          currentItems = Array.isArray(data.items) ? data.items : [];
+          lastQuery.radius = Number.isFinite(data.radius_m) ? data.radius_m : radiusM;
+
+          renderFilters();
+          renderResults();
+
+          if (shouldFitMap) {
+            const zoomByRadius = {
+              500: 16,
+              1000: 15,
+              3000: 14,
+              5000: 13,
+              10000: 12,
+              20000: 11,
+            };
+            map.setView([lat, lng], zoomByRadius[lastQuery.radius] || 14);
+          }
+
+          setStatus(currentItems.length + '件見つかりました', false);
+        } catch {
+          if (seq !== fetchSeq) return;
+          setStatus('通信できませんでした。GitHub Pages上で開いているかご確認ください。', true);
+        }
+      }
+
+      // ボタン操作
+      gpsBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          setStatus('このブラウザは位置情報に対応していません。', true);
+          return;
+        }
+        gpsBtn.disabled = true;
+        setStatus('現在地を取得中…', false);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            gpsBtn.disabled = false;
+            const radiusM = parseInt(radiusSelect.value, 10) || 3000;
+            fetchNearby(pos.coords.latitude, pos.coords.longitude, radiusM, true);
+          },
+          (err) => {
+            gpsBtn.disabled = false;
+            if (err && err.code === 1) {
+              setStatus('位置情報の許可がオフです。地図を動かして検索してください。', true);
+            } else {
+              setStatus('現在地を取得できませんでした。地図を動かして検索してください。', true);
+            }
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      });
+
+      centerBtn.addEventListener('click', () => {
+        const c = map.getCenter();
+        const radiusM = parseInt(radiusSelect.value, 10) || 3000;
+        fetchNearby(c.lat, c.lng, radiusM, false);
+      });
+
+      radiusSelect.addEventListener('change', () => {
+        const radiusM = parseInt(radiusSelect.value, 10) || 3000;
+        fetchNearby(lastQuery.lat, lastQuery.lng, radiusM, true);
+      });
+
+      shareBtn.addEventListener('click', () => {
+        const mapUrl = 'https://alterbau.github.io/alterbau-map/';
+        const rText = formatRadius(lastQuery.radius);
+        let text;
+        if (currentItems.length > 0) {
+          const nearest = currentItems[0];
+          const stLabel = STATUS_META[normalizeStatus(nearest.status)].label;
+          text = 'この場所から半径' + rText + '以内に旧建築が' + currentItems.length +
+            '件（最大25件表示）。最寄りは『' + nearest.name + '』（' + stLabel + '・約' +
+            formatDist(nearest.dist_m) + '）。 #日刊旧建築\n' + mapUrl;
+        } else {
+          text = '現在地周辺の旧建築と記録を探せる「日刊旧建築 現在地マップ」 #日刊旧建築\n' + mapUrl;
+        }
+        window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      });
+
+      // 起動時の初回検索（東京駅周辺・3km）
+      renderFilters();
+      fetchNearby(INITIAL_LAT, INITIAL_LNG, 3000, true);
+    })();
+  </script>
+</body>
+</html>
