@@ -11,10 +11,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+JP:wght@400&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
+    /* =================================================================
+       デザイントークン：クリアスカイ × リキッドグラス
+       ================================================================= */
     :root {
       --bg: #ffffff;
       --bg-sub: #f3f5f8;
       --bg-hover: #edf1f7;
+      --bg-active: #e8effe;
       --ink: #14161f;
       --ink-2: #3d4652;
       --ink-3: #5e6672;
@@ -24,11 +28,12 @@
       --accent-hover: #1f5bd8;
       --accent-soft: #e8effe;
 
-      --glass: rgba(255, 255, 255, 0.76);
+      --glass: rgba(255, 255, 255, 0.78);
       --glass-strong: rgba(255, 255, 255, 0.94);
-      --glass-border: rgba(255, 255, 255, 0.95);
-      --glass-blur: blur(20px) saturate(1.65);
+      --glass-border: rgba(255, 255, 255, 0.96);
+      --glass-blur: blur(22px) saturate(1.7);
 
+      /* 「印」3区分（形＋色で識別） */
       --st-existing: #339980;
       --st-existing-ink: #1e6f5d;
       --st-gone: #3f444c;
@@ -40,8 +45,8 @@
       --font-num: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 
       --panel-w: 384px;
-      --r-xl: 24px;
-      --r-lg: 16px;
+      --r-xl: 26px;
+      --r-lg: 18px;
       --r-md: 12px;
       --shadow: 0 18px 48px rgba(20, 22, 31, 0.16), 0 2px 6px rgba(20, 22, 31, 0.06);
       --shadow-sm: 0 8px 24px rgba(20, 22, 31, 0.14), 0 1px 3px rgba(20, 22, 31, 0.06);
@@ -61,7 +66,10 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    button, select, a, input { font: inherit; color: inherit; }
+    button, select, a, input {
+      font: inherit;
+      color: inherit;
+    }
     button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
       outline: 2.5px solid var(--accent);
       outline-offset: 2px;
@@ -85,6 +93,7 @@
       .glass, .glass-strong { background: #ffffff; }
     }
 
+    /* 全画面ステージ */
     .stage {
       position: relative;
       width: 100%;
@@ -97,10 +106,57 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      background: #e5e7eb;
+      background: #eef1f4;
       z-index: 1;
     }
 
+    /* 未撮影エリアの背面に敷く淡色地図（写真エリアと自然に見分ける） */
+    .ab-underlay-tile {
+      filter: saturate(0.45);
+    }
+
+    /* 地図を動かしたときに現れる中央照準（検索中心の目安） */
+    .map-crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 28px;
+      height: 28px;
+      z-index: 440;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.82);
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .map-crosshair.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .map-crosshair svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 1px 2px rgba(20, 22, 31, 0.22));
+    }
+
+    /* 未撮影エリアが含まれるときの控えめな注記ピル */
+    .layer-hint {
+      position: absolute;
+      bottom: 16px;
+      left: calc(var(--panel-w) + 28px);
+      z-index: 445;
+      max-width: calc(100vw - var(--panel-w) - 104px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink-2);
+      pointer-events: none;
+    }
+    .layer-hint[hidden] { display: none; }
+
+    /* Leaflet コントロール */
     .leaflet-control-zoom {
       border: 1px solid var(--glass-border) !important;
       border-radius: var(--r-md) !important;
@@ -116,12 +172,13 @@
       background: transparent !important;
       color: var(--ink) !important;
       border-bottom: 1px solid rgba(20, 22, 31, 0.08) !important;
-      width: 38px !important;
-      height: 38px !important;
-      line-height: 37px !important;
+      width: 40px !important;
+      height: 40px !important;
+      line-height: 39px !important;
       font-weight: 700 !important;
     }
     .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+    .leaflet-control-zoom a:hover { background: rgba(255, 255, 255, 0.7) !important; }
     .leaflet-control-attribution {
       background: rgba(255, 255, 255, 0.78) !important;
       -webkit-backdrop-filter: blur(12px);
@@ -133,66 +190,90 @@
     }
     .leaflet-control-attribution a { color: var(--accent-hover) !important; }
 
-    /* 地図上部コントロール */
-    .map-top-bar {
+    /* 中央上：このエリアを検索 */
+    .map-top-center {
       position: absolute;
-      top: max(14px, env(safe-area-inset-top));
-      left: calc(var(--panel-w) + 28px);
+      top: max(16px, env(safe-area-inset-top));
+      left: calc(var(--panel-w) + 32px + (100% - var(--panel-w) - 32px) / 2);
+      transform: translateX(-50%);
+      z-index: 450;
+      pointer-events: none;
+    }
+    .area-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .area-btn:hover { background: rgba(255, 255, 255, 0.92); }
+    .area-btn.is-dirty {
+      background: rgba(20, 22, 31, 0.9);
+      color: #ffffff;
+      border-color: rgba(20, 22, 31, 0.9);
+    }
+    .area-btn.is-dirty:hover { background: #14161f; }
+    .area-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .area-btn.is-loading svg { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 右上：地図切替・共有・@alterbau */
+    .map-top-right {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
       right: 16px;
       z-index: 460;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      pointer-events: none;
     }
-    .map-top-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      pointer-events: auto;
-    }
-    .area-btn, .top-btn {
-      pointer-events: auto;
+    .top-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 38px;
-      padding: 0 13px;
+      height: 42px;
+      padding: 0 15px;
       border-radius: 999px;
       color: var(--ink);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
     }
-    .area-btn.is-dirty, .top-btn.is-open {
-      background: rgba(20, 22, 31, 0.92);
+    .top-btn:hover { background: rgba(255, 255, 255, 0.92); }
+    .top-btn.is-open {
+      background: rgba(20, 22, 31, 0.9);
       color: #ffffff;
-      border-color: rgba(20, 22, 31, 0.92);
+      border-color: rgba(20, 22, 31, 0.9);
     }
-    .area-btn svg, .top-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
-    .area-btn.is-loading svg { animation: spin 0.9s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .top-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
     .top-btn .layer-now {
-      max-width: 8em;
+      max-width: 9em;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* 地図切替ポップアップ（余白を極限まで詰めた高密度版） */
+    /* 地図切替パネル（超コンパクト設計） */
     .layer-popover {
       position: absolute;
-      top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+      top: calc(max(16px, env(safe-area-inset-top)) + 48px);
       right: 16px;
-      width: 288px;
+      width: 328px;
       max-width: calc(100vw - 20px);
-      max-height: calc(100dvh - 68px);
+      max-height: calc(100dvh - 80px);
       overflow-y: auto;
-      z-index: 480;
+      z-index: 470;
       border-radius: 16px;
-      padding: 9px 10px 10px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -204,14 +285,28 @@
       justify-content: space-between;
       gap: 6px;
     }
+    .lp-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
     .lp-title {
       margin: 0;
       font-size: 13px;
       font-weight: 700;
+      color: var(--ink);
+    }
+    .lp-sub {
+      margin: 0;
+      font-size: 10px;
+      color: var(--ink-3);
+      white-space: nowrap;
     }
     .lp-close {
       width: 26px;
       height: 26px;
+      flex-shrink: 0;
       border: none;
       border-radius: 13px;
       background: rgba(20, 22, 31, 0.06);
@@ -221,17 +316,38 @@
       align-items: center;
       justify-content: center;
     }
+    .lp-close:hover { background: rgba(20, 22, 31, 0.12); }
     .lp-close svg { width: 12px; height: 12px; }
-    .lp-groups { display: flex; flex-direction: column; gap: 5px; }
-    .lp-group { display: flex; flex-direction: column; gap: 3px; }
+    .lp-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lp-top-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 6px;
+    }
+    .lp-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
     .lp-group-title {
       margin: 0;
       font-size: 10px;
       font-weight: 700;
-      color: var(--ink-3);
+      color: var(--ink-2);
       letter-spacing: 0.03em;
+      line-height: 1.2;
     }
-    .lp-grid {
+    .lp-grid--1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .lp-grid--2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 4px;
@@ -241,20 +357,38 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
+      justify-content: center;
       gap: 0;
-      padding: 4px 20px 4px 7px;
+      min-height: 36px;
+      padding: 4px 19px 4px 8px;
       border-radius: 8px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid transparent;
+      background: rgba(255, 255, 255, 0.85);
       color: var(--ink);
       text-align: left;
       cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
     .lp-opt:hover { background: #ffffff; }
-    .lp-opt-name { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+    /* 航空写真ボタン：名称＋年代を1行横並び */
+    .lp-opt--row {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: flex-start;
+      gap: 5px;
+      min-height: 30px;
+      padding: 4px 20px 4px 8px;
+      white-space: nowrap;
+    }
+    .lp-opt-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
     .lp-opt-sub {
       font-family: var(--font-num);
       font-size: 9.5px;
+      font-weight: 500;
       color: var(--ink-3);
       line-height: 1.15;
       font-variant-numeric: tabular-nums;
@@ -276,14 +410,35 @@
       background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5'/%3E%3C/svg%3E") center / 9px no-repeat;
     }
     .lp-note {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       font-size: 9.5px;
       line-height: 1.35;
-      color: var(--ink-3);
-      padding-top: 2px;
-      border-top: 1px solid rgba(20, 22, 31, 0.08);
+      color: var(--ink-2);
+      background: rgba(20, 22, 31, 0.045);
+      border-radius: 7px;
+      padding: 4px 7px;
     }
+    .lp-note svg { width: 11px; height: 11px; flex-shrink: 0; }
 
-    /* パネル（PCは左、スマホは下部固定シート） */
+    /* スマホ用現在地フローティングボタン */
+    .fab-gps {
+      display: none;
+      position: absolute;
+      right: 12px;
+      z-index: 450;
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+      color: var(--ink);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .fab-gps svg { width: 19px; height: 19px; }
+
+    /* 左パネル（PC）/ 下部固定パネル（スマホ） */
     .panel {
       position: absolute;
       top: 16px;
@@ -297,11 +452,11 @@
       overflow: hidden;
     }
 
+    /* タイトル領域（PC：ヘッダー / スマホ：フッタータイトル） */
     .panel-head {
       position: relative;
       overflow: hidden;
-      padding: 13px 16px 9px;
-      border-bottom: 1px solid var(--line);
+      padding: 18px 20px 10px;
       flex-shrink: 0;
     }
     .head-skyline {
@@ -311,95 +466,118 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      opacity: 0.22;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, rgba(0,0,0,0.45) 55%, #000 100%);
-      mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, rgba(0,0,0,0.45) 55%, #000 100%);
+      z-index: 0;
+      opacity: 0.25;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 26%, rgba(0, 0, 0, 0.35) 48%, rgba(0, 0, 0, 0.92) 70%, #000000 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, transparent 26%, rgba(0, 0, 0, 0.35) 48%, rgba(0, 0, 0, 0.92) 70%, #000000 100%);
     }
     .head-row {
       position: relative;
       z-index: 1;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
     .brand-row {
       display: flex;
       align-items: baseline;
-      gap: 8px;
-      min-width: 0;
+      flex-wrap: wrap;
+      gap: 4px 10px;
     }
     .brand-title {
       margin: 0;
       font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 400;
-      letter-spacing: 0.07em;
-      line-height: 1.25;
-      white-space: nowrap;
+      letter-spacing: 0.08em;
+      line-height: 1.3;
+      color: var(--ink);
     }
     .brand-by {
-      font-size: 11.5px;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
       color: var(--ink-2);
       white-space: nowrap;
     }
     .brand-en {
-      margin: 1px 0 0;
+      margin: 3px 0 0;
       font-family: var(--font-num);
-      font-size: 9.5px;
-      letter-spacing: 0.16em;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--ink-3);
     }
-    .head-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+    .head-gsi {
+      display: none;
+      font-family: var(--font-sans);
+      font-size: 9.5px;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: var(--ink-2);
     }
-    .icon-btn {
-      width: 34px;
-      height: 34px;
+    .head-gsi a { color: var(--accent-hover); }
+    .about-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      margin: -2px -6px 0 0;
       border: none;
-      border-radius: 17px;
-      background: rgba(20, 22, 31, 0.05);
+      border-radius: 19px;
+      background: transparent;
       color: var(--ink-2);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
-    .icon-btn:hover { background: rgba(20, 22, 31, 0.11); color: var(--ink); }
-    .icon-btn svg { width: 17px; height: 17px; }
+    .about-btn:hover { background: rgba(20, 22, 31, 0.06); color: var(--ink); }
+    .about-btn svg { width: 20px; height: 20px; }
 
+    /* 検索操作 */
     .panel-controls {
-      padding: 8px 16px 6px;
+      padding: 8px 20px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
     .btn-gps {
       width: 100%;
-      height: 40px;
+      height: 44px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      border-radius: 20px;
+      padding: 0 14px;
+      border-radius: 22px;
       border: none;
       background: var(--accent);
       color: #ffffff;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 5px 14px rgba(47, 111, 237, 0.25);
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
     .btn-gps:hover { background: var(--accent-hover); }
     .btn-gps:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-gps svg { width: 15px; height: 15px; }
+    .btn-gps svg { width: 16px; height: 16px; flex-shrink: 0; }
 
-    .radius-row { display: flex; align-items: center; gap: 7px; }
-    .radius-label { font-size: 11.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .radius-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .radius-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
     .seg {
       flex: 1;
       display: grid;
@@ -409,16 +587,18 @@
       background: rgba(20, 22, 31, 0.06);
     }
     .seg-btn {
-      min-height: 29px;
+      min-height: 32px;
+      padding: 0 2px;
       border: none;
       border-radius: 999px;
       background: transparent;
       color: var(--ink-2);
       font-family: var(--font-num);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
+    .seg-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.6); }
     .seg-btn.is-active {
       background: #ffffff;
       color: var(--ink);
@@ -426,59 +606,80 @@
       box-shadow: 0 1px 3px rgba(20, 22, 31, 0.14);
     }
 
-    .panel-filters { padding: 2px 16px 6px; flex-shrink: 0; }
+    /* 印フィルタ */
+    .panel-filters {
+      padding: 2px 20px 8px;
+      flex-shrink: 0;
+    }
     .filters-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
-    .filters-label { font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+    .filters-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
     .reset-btn {
       border: none;
-      background: none;
-      padding: 0;
-      font-size: 11px;
+      background: transparent;
+      padding: 2px 0;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--accent-hover);
       cursor: pointer;
     }
+    .reset-btn:hover { text-decoration: underline; }
     .reset-btn[hidden] { display: none; }
-    .chip-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 28px;
-      padding: 0 9px;
+      height: 30px;
+      padding: 0 10px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: #ffffff;
-      font-size: 11.5px;
+      color: var(--ink);
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
+    .chip:hover { border-color: var(--line-strong); }
     .chip.off {
       background: transparent;
       border-style: dashed;
+      border-color: var(--line-strong);
       color: var(--ink-3);
       text-decoration: line-through;
     }
+    .chip.off .sym { filter: grayscale(1); opacity: 0.55; }
     .chip .cnt {
       font-family: var(--font-num);
-      font-size: 10.5px;
+      font-size: 11px;
+      font-weight: 600;
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
       text-decoration: none;
     }
 
+    /* 図記号マーク（3区分） */
     .sym {
       display: inline-block;
       width: 9px;
       height: 9px;
       border-radius: 50%;
       flex-shrink: 0;
+      position: relative;
+      box-sizing: border-box;
     }
     .sym--solid { background: var(--sym-color); }
     .sym--ring {
@@ -489,60 +690,115 @@
     }
     .sym--muted { background: var(--sym-color); }
 
+    /* メタ行 */
     .list-meta {
-      margin: 0 14px;
-      padding: 5px 4px;
+      margin: 0 16px;
+      padding: 6px 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11px;
+      font-size: 11.5px;
+      font-weight: 500;
       color: var(--ink-2);
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
       flex-shrink: 0;
     }
-    .status-wrap { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--st-existing); flex-shrink: 0; }
-    .status-wrap.is-loading .status-dot { background: var(--ui-warn); animation: pulse 1.1s infinite; }
-    .status-wrap.is-error { color: var(--ui-err); font-weight: 700; }
-    .status-wrap.is-error .status-dot { background: var(--ui-err); }
-    @keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-    .meta-count {
-      font-family: var(--font-num);
-      font-size: 11px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+    .status-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .status-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--st-existing);
+      flex-shrink: 0;
+    }
+    .status-wrap.is-loading .status-dot {
+      background: var(--ui-warn);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+    .status-wrap.is-error {
+      color: var(--ui-err);
+      font-weight: 700;
+    }
+    .status-wrap.is-error .status-dot { background: var(--ui-err); }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+    .meta-count {
+      font-family: var(--font-num);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .meta-count.is-capped {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
 
+    /* 一覧リスト（コンパクト1行型） */
     .list {
       flex: 1;
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       min-height: 0;
-      padding: 0 10px 8px;
+      padding: 0 12px 8px;
       display: flex;
       flex-direction: column;
+    }
+    .list::-webkit-scrollbar { width: 6px; }
+    .list::-webkit-scrollbar-thumb {
+      background: rgba(20, 22, 31, 0.2);
+      border-radius: 999px;
     }
     .entry {
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 6px;
+      padding: 8px 8px;
       border-bottom: 1px solid rgba(20, 22, 31, 0.07);
+      background: transparent;
       cursor: pointer;
+      transition: background 0.1s ease;
     }
     .entry:hover { background: var(--bg-hover); }
-    .entry.is-active { background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent; }
+    .entry.is-active {
+      background: var(--accent-soft);
+      border-radius: 8px;
+      border-bottom-color: transparent;
+    }
     .entry-no {
-      width: 18px;
+      width: 19px;
       font-family: var(--font-num);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .entry-sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
     .entry-title {
@@ -552,15 +808,17 @@
       font-size: 13.5px;
       font-weight: 700;
       line-height: 1.3;
+      color: var(--ink);
       word-break: break-word;
     }
     .entry-dist {
       font-family: var(--font-num);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--ink-2);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .entry-link {
       font-size: 11px;
@@ -568,139 +826,427 @@
       color: var(--accent-hover);
       text-decoration: none;
       white-space: nowrap;
+      flex-shrink: 0;
+      padding: 6px 4px;
+      margin: -4px -2px -4px 0;
     }
+    .entry-link:hover { text-decoration: underline; }
+
+    .list-cap-note {
+      margin: 6px 2px 4px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--bg-sub);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      text-align: center;
+    }
+
     .empty {
-      padding: 16px 12px;
-      font-size: 12.5px;
+      padding: 18px 14px;
+      font-size: 13px;
       color: var(--ink-2);
       line-height: 1.65;
       text-align: center;
       background: var(--bg-sub);
-      border-radius: 10px;
-      margin-top: 6px;
+      border-radius: 12px;
+      margin-top: 8px;
     }
 
+    /* パネル下フッター（PC表示のみ） */
     .panel-foot {
-      padding: 6px 16px 9px;
+      padding: 8px 18px 11px;
       border-top: 1px solid var(--line);
-      font-size: 9.5px;
-      line-height: 1.45;
+      font-size: 10px;
+      line-height: 1.5;
       color: var(--ink-2);
       flex-shrink: 0;
     }
     .panel-foot a { color: var(--accent-hover); }
-    .panel-foot .copy { display: block; font-weight: 700; color: var(--ink); }
+    .panel-foot .copy {
+      display: block;
+      margin-top: 2px;
+      font-weight: 700;
+      color: var(--ink);
+    }
 
-    /* ピン＆ポップアップ */
-    .ab-pin-wrap { background: transparent; border: none; display: flex !important; align-items: center; justify-content: center; }
-    .ab-pin { display: block; box-sizing: border-box; transition: transform 0.14s ease; }
-    .ab-pin--solid { width: 18px; height: 18px; border-radius: 50%; background: var(--pin-color); border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.42); }
-    .ab-pin--ring { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.96); border: 3.5px solid var(--pin-color); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,0.42); }
-    .ab-pin--muted { width: 15px; height: 15px; border-radius: 50%; background: var(--pin-color); border: 2px solid #fff; box-shadow: 0 2px 7px rgba(0,0,0,0.42); }
-    .ab-pin-wrap.is-active .ab-pin { transform: scale(1.4); }
+    /* 地図ピン */
+    .ab-pin-wrap {
+      background: transparent;
+      border: none;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+    .ab-pin {
+      display: block;
+      box-sizing: border-box;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .ab-pin--solid {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--pin-color);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+    }
+    .ab-pin--ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3.5px solid var(--pin-color);
+      box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(0, 0, 0, 0.42);
+    }
+    .ab-pin--muted {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--pin-color);
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
+    }
+    .ab-pin-wrap.is-active .ab-pin {
+      transform: scale(1.42);
+      box-shadow: 0 0 0 6px rgba(47, 111, 237, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    .ab-pin-wrap.is-active .ab-pin--ring {
+      transform: scale(1.38);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px rgba(47, 111, 237, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
 
+    /* 地図ポップアップ */
     .leaflet-popup-content-wrapper {
       background: var(--glass-strong);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      color: var(--ink);
       border-radius: var(--r-lg);
       border: 1px solid var(--glass-border);
       box-shadow: var(--shadow);
       padding: 0;
     }
-    .leaflet-popup-content { margin: 12px 14px; min-width: 196px; font-family: var(--font-sans); }
-    .pop-meta-top { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+    .leaflet-popup-tip { background: rgba(255, 255, 255, 0.94); }
+    .leaflet-popup-content {
+      margin: 14px 16px;
+      min-width: 210px;
+      font-family: var(--font-sans);
+    }
+    .leaflet-container a.leaflet-popup-close-button {
+      color: var(--ink-2);
+      top: 8px;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      font-size: 19px;
+      line-height: 24px;
+    }
+    .pop-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
     .st-tag {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 1px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--line);
-      font-size: 11px; font-weight: 700; color: var(--tag-color, var(--sym-color));
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--tag-color, var(--sym-color));
+      line-height: 1.4;
     }
-    .pop-dist { font-family: var(--font-num); font-size: 11.5px; color: var(--ink-2); }
-    .pop-title { margin: 0 0 9px; font-size: 15px; font-weight: 700; line-height: 1.35; }
-    .pop-links { display: flex; flex-direction: column; gap: 5px; }
+    .pop-dist {
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .pop-title {
+      margin: 0 0 11px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+    .pop-links {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     .pop-links a {
-      color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 700;
-      display: flex; align-items: center; justify-content: space-between;
-      min-height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(20,22,31,0.06);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 19px;
+      background: rgba(20, 22, 31, 0.05);
     }
-    .pop-links a:first-child { background: var(--ink); color: #fff; }
+    .pop-links a:first-child {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .pop-links a:hover { filter: brightness(0.96); }
 
-    /* ダイアログ */
+    /* この地図について（ダイアログ） */
     .about {
-      width: min(430px, calc(100vw - 24px));
-      max-height: calc(100dvh - 36px);
+      width: min(440px, calc(100vw - 24px));
+      max-height: calc(100dvh - 40px);
       padding: 0;
       border: 1px solid var(--glass-border);
       border-radius: var(--r-xl);
-      background: rgba(255,255,255,0.97);
+      background: rgba(255, 255, 255, 0.96);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
       box-shadow: var(--shadow);
+      color: var(--ink);
       overflow-y: auto;
     }
-    .about::backdrop { background: rgba(20,22,31,0.28); }
-    .about-inner { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .about-head { display: flex; align-items: flex-start; justify-content: space-between; }
-    .about-title { margin: 0; font-family: "Noto Sans JP", sans-serif; font-size: 20px; font-weight: 400; }
-    .about-en { margin: 2px 0 0; font-family: var(--font-num); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-3); }
-    .about-lead, .about-note { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
-    .about-steps { margin: 0; padding: 0 0 0 18px; font-size: 12.5px; line-height: 1.65; }
+    .about::backdrop {
+      background: rgba(20, 22, 31, 0.28);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+    .about-inner {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .about-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .about-title {
+      margin: 0;
+      outline: none;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+    }
+    .about-en {
+      margin: 3px 0 0;
+      font-family: var(--font-num);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .about-lead {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .about-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .about-h {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      letter-spacing: 0.04em;
+    }
+    .about-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .about-steps li {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .about-num {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      font-family: var(--font-num);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .about-legend {
-      margin: 0; padding: 0; list-style: none;
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 8px;
     }
     .about-legend li {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 4px; border-radius: 10px; background: var(--bg-sub); font-size: 11.5px; font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: var(--bg-sub);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .about-note {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: var(--ink-2);
     }
 
-    /* スマホ：地図を広く、タイトルは下部シート先頭に統合 */
+    /* =================================================================
+       モバイル：上部を大きな地図領域に開放＋下部末尾にフッタータイトル
+       ================================================================= */
     @media (max-width: 767px) {
-      .stage { --sheet-h: 48dvh; }
-      .leaflet-control-zoom, .leaflet-control-attribution { display: none; }
+      .stage { --sheet-h: 44dvh; }
 
-      .map-top-bar {
-        top: max(8px, env(safe-area-inset-top));
+      .leaflet-control-zoom,
+      .leaflet-control-attribution { display: none; }
+
+      /* 上部操作バー（1行だけ） */
+      .map-top-center {
+        top: max(10px, env(safe-area-inset-top));
         left: 10px;
-        right: 10px;
+        transform: none;
       }
-      .area-btn, .top-btn { height: 34px; padding: 0 11px; font-size: 12px; }
-      .top-btn .layer-now { max-width: 6.5em; }
-      .hide-sm { display: none !important; }
-      #shareBtn { width: 34px; padding: 0; justify-content: center; }
+      .area-btn { height: 36px; padding: 0 11px; font-size: 12px; gap: 5px; }
+      .area-btn svg { width: 13px; height: 13px; }
+
+      .map-top-right {
+        top: max(10px, env(safe-area-inset-top));
+        right: 10px;
+        gap: 6px;
+      }
+      .top-btn { height: 36px; padding: 0 11px; font-size: 12px; gap: 5px; }
+      .top-btn svg { width: 13px; height: 13px; }
+      .top-btn .layer-now { max-width: 7em; }
+      .top-btn .hide-sm { display: none; }
+      .top-btn.hide-sm { display: none; }
+      #shareBtn { width: 36px; padding: 0; justify-content: center; }
 
       .layer-popover {
-        top: calc(max(8px, env(safe-area-inset-top)) + 40px);
+        top: calc(max(10px, env(safe-area-inset-top)) + 42px);
         right: 10px;
-        width: 274px;
-        max-height: calc(100dvh - var(--sheet-h) - 62px);
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - var(--sheet-h) - max(10px, env(safe-area-inset-top)) - 52px);
+        z-index: 520;
+        background: rgba(255, 255, 255, 0.97);
       }
 
+      .layer-hint {
+        bottom: calc(var(--sheet-h) + 12px);
+        left: 10px;
+        right: 64px;
+        width: fit-content;
+        max-width: calc(100vw - 74px);
+        padding: 5px 10px;
+        font-size: 10.5px;
+      }
+
+      .fab-gps {
+        display: inline-flex;
+        bottom: calc(var(--sheet-h) + 10px);
+      }
+
+      /* 固定下部パネル（上から：範囲→印→件数→リスト→フッタータイトル） */
       .panel {
-        top: auto; left: 0; right: 0; bottom: 0;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
         width: 100%;
         height: var(--sheet-h);
         border-radius: 20px 20px 0 0;
-        border-bottom: none; border-left: none; border-right: none;
-        padding-bottom: env(safe-area-inset-bottom);
+        border-bottom: none;
+        border-left: none;
+        border-right: none;
+        overflow: hidden;
       }
-      .panel-head { padding: 9px 14px 7px; }
-      .brand-title { font-size: 17px; }
-      .brand-en { display: none; }
-      .panel-controls { padding: 6px 14px 4px; }
+      .panel-controls { order: 1; padding: 8px 12px 4px; gap: 5px; }
       .btn-gps { display: none; }
-      .panel-filters { padding: 2px 14px 4px; }
+      .radius-label { font-size: 11px; }
+      .seg-btn { min-height: 28px; font-size: 10.5px; }
+
+      .panel-filters { order: 2; padding: 2px 12px 5px; }
       .filters-head { display: none; }
-      .chip-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .chip-list {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 5px;
+      }
       .chip-list::-webkit-scrollbar { display: none; }
-      .chip { height: 26px; padding: 0 8px; font-size: 11px; }
-      .list-meta { margin: 0 12px; padding: 4px 2px; font-size: 10.5px; }
-      .list { padding: 0 10px 4px; }
-      .entry { padding: 6px 6px; }
-      .entry-title { font-size: 13px; }
-      .panel-foot { padding: 5px 14px 6px; }
-      .foot-detail { display: none; }
-      .foot-gsi { display: inline; }
+      .chip { height: 26px; padding: 0 9px; font-size: 11px; }
+
+      .list-meta { order: 3; margin: 0 12px; padding: 4px 2px; font-size: 11px; }
+      .list { order: 4; flex: 1; padding: 0 8px 4px; }
+      .entry { padding: 7px 6px; }
+      .entry-title { font-size: 13.5px; line-height: 1.28; }
+
+      /* フッタータイトル */
+      .panel-head {
+        order: 5;
+        padding: 7px 10px max(8px, env(safe-area-inset-bottom)) 14px;
+        border-top: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.72);
+      }
+      .head-skyline {
+        opacity: 0.22;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, rgba(0, 0, 0, 0.4) 48%, rgba(0, 0, 0, 0.92) 70%, #000000 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, rgba(0, 0, 0, 0.4) 48%, rgba(0, 0, 0, 0.92) 70%, #000000 100%);
+      }
+      .head-row { align-items: center; gap: 6px; }
+      .brand-row { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+      .brand-title {
+        font-size: 16.5px;
+        letter-spacing: 0.06em;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .brand-by { font-size: 10.5px; letter-spacing: 0.04em; }
+      .brand-en { margin: 1px 0 0; font-size: 8.5px; letter-spacing: 0.12em; }
+      .head-gsi { display: inline; }
+      .about-btn { width: 32px; height: 32px; margin: 0; }
+      .about-btn svg { width: 18px; height: 18px; }
+
+      .panel-foot { display: none; }
     }
-    @media (min-width: 768px) {
-      .foot-gsi { display: none; }
-      .mob-only-btn { display: none; }
+    @media (max-width: 350px) {
+      .lp-opt--row { flex-direction: column; gap: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .area-btn.is-loading svg,
+      .status-wrap.is-loading .status-dot { animation: none; }
+      .map-crosshair { transition: none; }
     }
   </style>
 </head>
@@ -708,75 +1254,234 @@
   <div id="stage" class="stage">
     <div id="map" role="application" aria-label="旧建築アーカイブマップ"></div>
 
-    <div class="map-top-bar">
+    <!-- 中央照準（地図移動中のみ表示・検索中心の目安） -->
+    <div id="mapCrosshair" class="map-crosshair" aria-hidden="true">
+      <svg viewBox="0 0 28 28" fill="none">
+        <path d="M14 2v7M14 19v7M2 14h7M19 14h7" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M14 2v7M14 19v7M2 14h7M19 14h7" stroke="#1f5bd8" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="14" cy="14" r="3" fill="#1f5bd8" stroke="#ffffff" stroke-width="1.8"/>
+      </svg>
+    </div>
+
+    <!-- 中央上：このエリアを検索 -->
+    <div class="map-top-center">
       <button id="searchAreaBtn" class="area-btn glass" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
         </svg>
         <span id="searchAreaLabel">このエリアを検索</span>
       </button>
-
-      <div class="map-top-right">
-        <button id="layerToggleBtn" class="top-btn glass" type="button" aria-expanded="false" aria-controls="layerPopover">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>
-          </svg>
-          <span id="layerNow" class="layer-now">標準地図</span>
-        </button>
-        <button id="shareBtn" class="top-btn glass" type="button" aria-label="Xで共有">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
-          </svg>
-          <span class="hide-sm">共有</span>
-        </button>
-        <a class="top-btn glass hide-sm" href="https://x.com/alterbau" target="_blank" rel="noopener noreferrer">@alterbau</a>
-      </div>
     </div>
 
-    <div id="layerPopover" class="layer-popover glass-strong" hidden role="dialog" aria-label="地図を切り替える">
-      <div class="lp-head">
-        <h2 class="lp-title">地図を切り替える</h2>
-        <button id="layerCloseBtn" class="lp-close" type="button" aria-label="閉じる">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-        </button>
-      </div>
-      <div id="layerGroups" class="lp-groups"></div>
-      <div class="lp-note">出典：国土地理院タイル（年代別は未撮影域あり）</div>
-    </div>
-
-    <aside id="panel" class="panel glass-strong" aria-label="旧建築インデックス">
-      <header id="panelHead" class="panel-head">
-        <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" aria-hidden="true">
-          <line vector-effect="non-scaling-stroke" x1="0" y1="79.2" x2="560" y2="79.2"/>
-          <rect vector-effect="non-scaling-stroke" x="196" y="49" width="44" height="30.2"/>
-          <polygon vector-effect="non-scaling-stroke" points="208,49 218,42 228,49"/>
-          <rect vector-effect="non-scaling-stroke" x="350" y="60" width="36" height="19.2"/>
-          <rect vector-effect="non-scaling-stroke" x="402" y="46" width="32" height="33.2"/>
-          <rect vector-effect="non-scaling-stroke" x="446" y="38" width="39" height="41.2"/>
-          <path vector-effect="non-scaling-stroke" stroke-dasharray="2.4 2.1" d="M292 79.2V48h40v31.2M501 79.2V61l12-9 12 9v18.2"/>
+    <!-- 右上：地図切替・共有・@alterbau -->
+    <div class="map-top-right">
+      <button id="layerToggleBtn" class="top-btn glass" type="button" aria-expanded="false" aria-controls="layerPopover">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/>
+          <path d="M9 4v14M15 6v14"/>
         </svg>
+        <span id="layerNow" class="layer-now">標準地図</span>
+      </button>
+      <button id="shareBtn" class="top-btn glass" type="button" aria-label="Xで共有">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span class="hide-sm">共有</span>
+      </button>
+      <a class="top-btn glass hide-sm" href="https://x.com/alterbau" target="_blank" rel="noopener noreferrer">@alterbau</a>
+    </div>
+
+    <!-- 地図切替パネル（超コンパクト版） -->
+    <div id="layerPopover" class="layer-popover glass-strong" hidden role="dialog" aria-labelledby="layerTitle">
+      <div class="lp-head">
+        <div class="lp-title-wrap">
+          <h2 id="layerTitle" class="lp-title">地図を切り替える</h2>
+          <p class="lp-sub">1枚選択</p>
+        </div>
+        <button id="layerCloseBtn" class="lp-close" type="button" aria-label="閉じる">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+
+      <div id="layerGroups" class="lp-groups"></div>
+
+      <div class="lp-note">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.2"/></svg>
+        <span>出典：国土地理院タイル（未撮影箇所は淡色地図で表示）</span>
+      </div>
+    </div>
+
+    <!-- 未撮影エリア注記ピル -->
+    <div id="layerHint" class="layer-hint glass" role="status" aria-live="polite" hidden></div>
+
+    <!-- モバイル用：現在地ボタン -->
+    <button id="fabGpsBtn" class="fab-gps glass" type="button" aria-label="現在地へ移動して検索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+      </svg>
+    </button>
+
+    <!-- 左パネル（PC）/ 固定下部パネル（スマホ） -->
+    <aside id="panel" class="panel glass-strong" aria-label="旧建築インデックス">
+      <!-- PCではヘッダー、スマホではorder:5でフッタータイトル -->
+      <header id="panelHead" class="panel-head">
+        <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <line vector-effect="non-scaling-stroke" x1="0" y1="79.2" x2="560" y2="79.2"/>
+          <g>
+            <path vector-effect="non-scaling-stroke" d="M104 79.2V62L118 54V62L132 54V62L146 54V79.2"/>
+            <line vector-effect="non-scaling-stroke" x1="104" y1="67" x2="146" y2="67"/>
+            <rect vector-effect="non-scaling-stroke" x="109" y="70" width="7" height="9.2"/>
+            <rect vector-effect="non-scaling-stroke" x="122" y="70" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="133" y="70" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="196" y="49" width="44" height="30.2"/>
+            <line vector-effect="non-scaling-stroke" x1="194" y1="49" x2="242" y2="49"/>
+            <line vector-effect="non-scaling-stroke" x1="196" y1="51.5" x2="240" y2="51.5"/>
+            <polygon vector-effect="non-scaling-stroke" points="208,49 218,42 228,49"/>
+            <path vector-effect="non-scaling-stroke" d="M201 60V56a2.5 2.5 0 0 1 5 0v4z"/>
+            <path vector-effect="non-scaling-stroke" d="M210.5 60V56a2.5 2.5 0 0 1 5 0v4z"/>
+            <path vector-effect="non-scaling-stroke" d="M220 60V56a2.5 2.5 0 0 1 5 0v4z"/>
+            <path vector-effect="non-scaling-stroke" d="M229.5 60V56a2.5 2.5 0 0 1 5 0v4z"/>
+            <line vector-effect="non-scaling-stroke" x1="196" y1="65" x2="240" y2="65"/>
+            <rect vector-effect="non-scaling-stroke" x="201" y="68" width="5" height="6"/>
+            <path vector-effect="non-scaling-stroke" d="M213.5 79.2V71a4.5 4.5 0 0 1 9 0v8.2"/>
+            <rect vector-effect="non-scaling-stroke" x="230" y="68" width="5" height="6"/>
+            <circle vector-effect="non-scaling-stroke" cx="248" cy="70" r="3.8"/>
+            <line vector-effect="non-scaling-stroke" x1="248" y1="73.8" x2="248" y2="79.2"/>
+            <polygon vector-effect="non-scaling-stroke" points="254,61 270,51 286,61"/>
+            <rect vector-effect="non-scaling-stroke" x="256" y="61" width="28" height="18.2"/>
+            <rect vector-effect="non-scaling-stroke" x="261" y="63.5" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="273" y="63.5" width="6" height="5"/>
+            <line vector-effect="non-scaling-stroke" x1="255" y1="70.5" x2="285" y2="70.5"/>
+            <rect vector-effect="non-scaling-stroke" x="262" y="72" width="8" height="7.2"/>
+            <rect vector-effect="non-scaling-stroke" x="274" y="72.5" width="5" height="4.5"/>
+            <circle vector-effect="non-scaling-stroke" cx="340" cy="69" r="4.3"/>
+            <line vector-effect="non-scaling-stroke" x1="340" y1="73.3" x2="340" y2="79.2"/>
+            <polygon vector-effect="non-scaling-stroke" points="346,60 354,52 382,52 390,60"/>
+            <line vector-effect="non-scaling-stroke" x1="354" y1="54.5" x2="382" y2="54.5"/>
+            <line vector-effect="non-scaling-stroke" x1="350" y1="57.2" x2="386" y2="57.2"/>
+            <rect vector-effect="non-scaling-stroke" x="350" y="60" width="36" height="19.2"/>
+            <rect vector-effect="non-scaling-stroke" x="354" y="62.5" width="8" height="5"/>
+            <line vector-effect="non-scaling-stroke" x1="358" y1="62.5" x2="358" y2="67.5"/>
+            <rect vector-effect="non-scaling-stroke" x="365" y="62.5" width="8" height="5"/>
+            <line vector-effect="non-scaling-stroke" x1="369" y1="62.5" x2="369" y2="67.5"/>
+            <rect vector-effect="non-scaling-stroke" x="376" y="62.5" width="6" height="5"/>
+            <line vector-effect="non-scaling-stroke" x1="348" y1="69.5" x2="388" y2="69.5"/>
+            <rect vector-effect="non-scaling-stroke" x="354" y="71.5" width="13" height="7.7"/>
+            <line vector-effect="non-scaling-stroke" x1="358.3" y1="71.5" x2="358.3" y2="79.2"/>
+            <line vector-effect="non-scaling-stroke" x1="362.6" y1="71.5" x2="362.6" y2="79.2"/>
+            <rect vector-effect="non-scaling-stroke" x="371" y="71.5" width="10" height="7.7"/>
+            <line vector-effect="non-scaling-stroke" x1="376" y1="71.5" x2="376" y2="79.2"/>
+            <line vector-effect="non-scaling-stroke" x1="395" y1="79.2" x2="395" y2="46"/>
+            <line vector-effect="non-scaling-stroke" x1="391.5" y1="50" x2="398.5" y2="50"/>
+            <line vector-effect="non-scaling-stroke" x1="392.5" y1="53.5" x2="397.5" y2="53.5"/>
+            <path vector-effect="non-scaling-stroke" d="M401 46V43H410V41H426V43H435V46"/>
+            <rect vector-effect="non-scaling-stroke" x="423" y="37" width="7" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="402" y="46" width="32" height="33.2"/>
+            <rect vector-effect="non-scaling-stroke" x="406" y="49.5" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="415" y="49.5" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="424" y="49.5" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="406" y="59" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="415" y="59" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="424" y="59" width="6" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="400" y="68" width="36" height="2.2"/>
+            <rect vector-effect="non-scaling-stroke" x="405" y="70.2" width="17" height="9"/>
+            <line vector-effect="non-scaling-stroke" x1="413.5" y1="70.2" x2="413.5" y2="79.2"/>
+            <rect vector-effect="non-scaling-stroke" x="425" y="70.2" width="6" height="9"/>
+            <ellipse vector-effect="non-scaling-stroke" cx="440" cy="68" rx="3.8" ry="4.6"/>
+            <line vector-effect="non-scaling-stroke" x1="440" y1="72.6" x2="440" y2="79.2"/>
+            <rect vector-effect="non-scaling-stroke" x="452" y="28" width="7" height="7"/>
+            <line vector-effect="non-scaling-stroke" x1="453.5" y1="35" x2="453.5" y2="38"/>
+            <line vector-effect="non-scaling-stroke" x1="457.5" y1="35" x2="457.5" y2="38"/>
+            <rect vector-effect="non-scaling-stroke" x="471" y="31" width="9" height="7"/>
+            <line vector-effect="non-scaling-stroke" x1="445" y1="38" x2="486" y2="38"/>
+            <rect vector-effect="non-scaling-stroke" x="446" y="38" width="39" height="41.2"/>
+            <line vector-effect="non-scaling-stroke" x1="446" y1="41" x2="485" y2="41"/>
+            <line vector-effect="non-scaling-stroke" x1="446" y1="48" x2="485" y2="48"/>
+            <line vector-effect="non-scaling-stroke" x1="446" y1="57" x2="485" y2="57"/>
+            <line vector-effect="non-scaling-stroke" x1="446" y1="66" x2="485" y2="66"/>
+            <line vector-effect="non-scaling-stroke" x1="446" y1="73" x2="485" y2="73"/>
+            <rect vector-effect="non-scaling-stroke" x="450" y="42.5" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="459" y="42.5" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="468" y="42.5" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="477" y="42.5" width="5" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="450" y="51" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="459" y="51" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="468" y="51" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="477" y="51" width="5" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="450" y="60" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="459" y="60" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="468" y="60" width="6" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="477" y="60" width="5" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="450" y="68" width="6" height="3.5"/>
+            <rect vector-effect="non-scaling-stroke" x="461" y="72.5" width="9" height="6.7"/>
+            <rect vector-effect="non-scaling-stroke" x="475" y="68" width="6" height="3.5"/>
+            <line vector-effect="non-scaling-stroke" x1="493" y1="79.2" x2="493" y2="44"/>
+            <line vector-effect="non-scaling-stroke" x1="489.5" y1="48" x2="496.5" y2="48"/>
+            <line vector-effect="non-scaling-stroke" x1="490.5" y1="51.5" x2="495.5" y2="51.5"/>
+            <rect vector-effect="non-scaling-stroke" x="536" y="41" width="8" height="4"/>
+            <rect vector-effect="non-scaling-stroke" x="532" y="45" width="24" height="34.2"/>
+            <line vector-effect="non-scaling-stroke" x1="532" y1="48" x2="556" y2="48"/>
+            <rect vector-effect="non-scaling-stroke" x="535" y="52" width="4" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="541.5" y="52" width="4" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="548" y="52" width="4" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="535" y="61" width="4" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="541.5" y="61" width="4" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="548" y="61" width="4" height="5"/>
+            <line vector-effect="non-scaling-stroke" x1="530" y1="69" x2="558" y2="69"/>
+            <rect vector-effect="non-scaling-stroke" x="536" y="71" width="14" height="8.2"/>
+            <line vector-effect="non-scaling-stroke" x1="543" y1="71" x2="543" y2="79.2"/>
+          </g>
+          <g stroke-dasharray="2.4 2.1" opacity="0.78">
+            <polygon vector-effect="non-scaling-stroke" points="152,61 159,54 179,54 186,61"/>
+            <rect vector-effect="non-scaling-stroke" x="154" y="61" width="30" height="18.2"/>
+            <rect vector-effect="non-scaling-stroke" x="159" y="64" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="172" y="64" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="163" y="72" width="11" height="7.2"/>
+            <rect vector-effect="non-scaling-stroke" x="320" y="42" width="8" height="6"/>
+            <rect vector-effect="non-scaling-stroke" x="292" y="48" width="40" height="31.2"/>
+            <line vector-effect="non-scaling-stroke" x1="292" y1="58" x2="332" y2="58"/>
+            <line vector-effect="non-scaling-stroke" x1="292" y1="68" x2="332" y2="68"/>
+            <rect vector-effect="non-scaling-stroke" x="296" y="51" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="305" y="51" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="314" y="51" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="323" y="51" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="296" y="61" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="305" y="61" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="314" y="61" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="323" y="61" width="5" height="4.5"/>
+            <rect vector-effect="non-scaling-stroke" x="313" y="70.5" width="6" height="8.7"/>
+            <polygon vector-effect="non-scaling-stroke" points="499,61 513,52 527,61"/>
+            <rect vector-effect="non-scaling-stroke" x="501" y="61" width="24" height="18.2"/>
+            <rect vector-effect="non-scaling-stroke" x="505" y="64" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="515" y="64" width="6" height="5"/>
+            <rect vector-effect="non-scaling-stroke" x="509" y="72" width="8" height="7.2"/>
+          </g>
+        </svg>
+
         <div class="head-row">
           <div>
             <div class="brand-row">
               <h1 class="brand-title">旧建築の地図</h1>
               <span class="brand-by">by 日刊旧建築</span>
             </div>
-            <p class="brand-en" lang="en">Map of Old Buildings</p>
+            <p class="brand-en" lang="en">Map of Old Buildings<span class="head-gsi"> / 出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span></p>
           </div>
-          <div class="head-actions">
-            <button id="mobGpsBtn" class="icon-btn mob-only-btn" type="button" aria-label="現在地から探す">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-            </button>
-            <button id="aboutBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-label="この地図について">
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.3"/></svg>
-            </button>
-          </div>
+          <button id="aboutBtn" class="about-btn" type="button" aria-haspopup="dialog" aria-label="この地図について">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.3"/></svg>
+          </button>
         </div>
       </header>
 
       <section class="panel-controls" aria-label="検索操作">
         <button id="gpsBtn" class="btn-gps" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          </svg>
           <span>現在地から探す</span>
         </button>
         <div class="radius-row">
@@ -803,9 +1508,9 @@
       <div class="list-meta">
         <span id="statusWrap" class="status-wrap" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="statusMsg">地図を読み込み中…</span>
+          <span id="statusMsg" class="status-text">地図を読み込み中…</span>
         </span>
-        <span id="metaCount" class="meta-count">0 / 25件</span>
+        <span id="metaCount" class="meta-count">—</span>
       </div>
 
       <div id="list" class="list">
@@ -813,13 +1518,13 @@
       </div>
 
       <footer class="panel-foot">
-        <span class="foot-detail">位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。</span>
-        <span class="foot-gsi">出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span>
+        <span>位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。</span>
         <span class="copy">© 日刊旧建築（@alterbau）</span>
       </footer>
     </aside>
   </div>
 
+  <!-- この地図について -->
   <dialog id="aboutDialog" class="about" aria-labelledby="aboutTitle">
     <div class="about-inner">
       <div class="about-head">
@@ -828,21 +1533,32 @@
           <p class="about-en" lang="en">Map of Old Buildings</p>
         </div>
         <button id="aboutCloseBtn" class="lp-close" type="button" aria-label="閉じる">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
       </div>
-      <p class="about-lead">「日刊旧建築」（@alterbau）で紹介してきた旧い建物を、地図の上でたどるアーカイブです。</p>
-      <ol class="about-steps">
-        <li>「現在地から探す」または「このエリアを検索」で近い順に最大25件を表示。</li>
-        <li>建物を選ぶと @alterbau の記録やGoogleマップを開けます。</li>
-        <li>右上の地図ボタンで年代別航空写真や標高図に切り替えられます。</li>
-      </ol>
-      <ul class="about-legend">
-        <li><span class="sym sym--solid" style="--sym-color:#339980"></span>現存</li>
-        <li><span class="sym sym--ring" style="--sym-color:#3f444c"></span>現存しない</li>
-        <li><span class="sym sym--muted" style="--sym-color:#6b7280"></span>不明</li>
-      </ul>
-      <p class="about-note">位置は目安です。見学・撮影は各施設のルールを守ってお楽しみください。</p>
+
+      <p class="about-lead">「日刊旧建築」（@alterbau）で紹介してきた旧い建物を、地図の上でたどるためのアーカイブです。いまも残る建物だけでなく、解体されたり失われたりした建物の記録も、その場所に残しています。</p>
+
+      <section class="about-sec">
+        <h3 class="about-h">使い方</h3>
+        <ol class="about-steps">
+          <li><span class="about-num">1</span><span>「現在地から探す」を押すか、地図を動かして「このエリアを検索」。近い順に最大25件を表示します。</span></li>
+          <li><span class="about-num">2</span><span>建物を選ぶと、@alterbau の記録やGoogleマップを開けます。</span></li>
+          <li><span class="about-num">3</span><span>右上の地図ボタンで、昭和戦前から平成初めまでの航空写真や標高図に切り替えられます。かつての街の姿と見比べてみてください。</span></li>
+        </ol>
+      </section>
+
+      <section class="about-sec">
+        <h3 class="about-h">印の見方</h3>
+        <ul class="about-legend">
+          <li><span class="sym sym--solid" style="--sym-color:#339980" aria-hidden="true"></span>現存</li>
+          <li><span class="sym sym--ring" style="--sym-color:#3f444c" aria-hidden="true"></span>現存しない</li>
+          <li><span class="sym sym--muted" style="--sym-color:#6b7280" aria-hidden="true"></span>不明</li>
+        </ul>
+      </section>
+
+      <p class="about-note">位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。地図と航空写真の出典は国土地理院です。</p>
+
       <button id="aboutOkBtn" class="btn-gps" type="button">地図を見る</button>
     </div>
   </dialog>
@@ -853,49 +1569,101 @@
       'use strict';
 
       const API_BASE = 'https://alterbau-map-api.alterbau-g.workers.dev';
+      const SHARE_BASE_URL = 'https://alterbau.github.io/alterbau-map/';
       const INITIAL_LAT = 35.6812;
       const INITIAL_LNG = 139.7671;
+      const MAX_RESULTS = 25;
+      const ALLOWED_RADII = [500, 1000, 3000, 5000, 10000, 20000];
+
       const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>';
       const LAYER_STORAGE_KEY = 'alterbau-map-layer';
+      // 欠損タイル置換用の1x1透明GIF（追加通信なし）
+      const TRANSPARENT_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-      const LAYER_GROUPS = [
-        { id: 'map', title: '地図' },
-        { id: 'photo', title: '航空写真' },
-        { id: 'terrain', title: '地形' },
-      ];
       const MAP_LAYERS = [
-        { id: 'std', group: 'map', name: '標準地図', sub: '道路・駅', short: '標準地図', url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'pale', group: 'map', name: '淡色地図', sub: '淡い表示', short: '淡色地図', url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'seamlessphoto', group: 'photo', name: '最新', sub: '現在', short: '航空 最新', url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', maxZoom: 18 },
-        { id: 'ort_1988', group: 'photo', name: '平成初め', sub: '88–90年', short: '1988–90', url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo4/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1979', group: 'photo', name: '昭和50年代', sub: '79–83年', short: '1979–83', url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo3/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1974', group: 'photo', name: '昭和40末', sub: '74–78年', short: '1974–78', url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo2/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1961', group: 'photo', name: '高度成長', sub: '61–69年', short: '1961–69', url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png', maxZoom: 17 },
-        { id: 'ort_1945', group: 'photo', name: '戦後直後', sub: '45–50年', short: '1945–50', url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_USA10/{z}/{x}/{y}.png', maxZoom: 17 },
-        { id: 'ort_1936', group: 'photo', name: '昭和戦前', sub: '1936頃', short: '1936頃', url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_riku10/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'relief', group: 'terrain', name: '色別標高図', sub: '高低差', short: '標高図', url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
+        { id: 'std',           group: 'map',     name: '標準地図',     sub: '道路・駅名', short: '標準地図',      url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', maxZoom: 18 },
+        { id: 'pale',          group: 'map',     name: '淡色地図',     sub: '淡い表示',   short: '淡色地図',      url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxZoom: 18 },
+        { id: 'relief',        group: 'terrain', name: '色別標高図',   sub: '標高',       short: '色別標高図',    url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
+        { id: 'seamlessphoto', group: 'photo',   name: '最新',         sub: '現在',       short: '航空写真 最新', url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', maxZoom: 18 },
+        { id: 'ort_1988',      group: 'photo',   name: '平成初め',     sub: '1988–90',    short: '1988–90年頃',   url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo4/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1979',      group: 'photo',   name: '昭和50年代',   sub: '1979–83',    short: '1979–83年頃',   url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo3/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1974',      group: 'photo',   name: '昭和40年代末', sub: '1974–78',    short: '1974–78年頃',   url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo2/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1961',      group: 'photo',   name: '高度成長期',   sub: '1961–69',    short: '1961–69年',     url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png', maxZoom: 17 },
+        { id: 'ort_1945',      group: 'photo',   name: '戦後直後',     sub: '1945–50',    short: '1945–50年',     url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_USA10/{z}/{x}/{y}.png', maxZoom: 17 },
+        { id: 'ort_1936',      group: 'photo',   name: '昭和戦前',     sub: '1936頃',     short: '1936年頃',      url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_riku10/{z}/{x}/{y}.png', maxZoom: 18 },
       ];
+      const PALE_TILE_URL = MAP_LAYERS.find((l) => l.id === 'pale').url;
 
       const STATUS_ORDER = ['現存', '現存しない', '不明'];
       const STATUS_META = {
-        '現存': { label: '現存', color: '#339980', textColor: '#1e6f5d', shape: 'solid' },
+        '現存':       { label: '現存',       color: '#339980', textColor: '#1e6f5d', shape: 'solid' },
         '現存しない': { label: '現存しない', color: '#3f444c', textColor: '#3f444c', shape: 'ring' },
-        '不明': { label: '不明', color: '#6b7280', textColor: '#5b6370', shape: 'muted' },
+        '不明':       { label: '不明',       color: '#6b7280', textColor: '#5b6370', shape: 'muted' },
       };
+
       const ZOOM_BY_RADIUS = { 500: 16, 1000: 15, 3000: 14, 5000: 13, 10000: 12, 20000: 11 };
+
+      // ---------- URLパラメータの読み取り（共有URLからの復元） ----------
+      function parseInitialParams() {
+        const out = { lat: INITIAL_LAT, lng: INITIAL_LNG, radius: 3000, zoom: null, layer: null, fromUrl: false };
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          const latRaw = sp.get('lat');
+          const lngRaw = sp.get('lng');
+          if (latRaw !== null && lngRaw !== null && latRaw.trim() !== '' && lngRaw.trim() !== '') {
+            const lat = Number(latRaw);
+            const lng = Number(lngRaw);
+            if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= 20 && lat <= 46 && lng >= 122 && lng <= 154) {
+              out.lat = lat;
+              out.lng = lng;
+              out.fromUrl = true;
+            }
+          }
+          const rRaw = sp.get('r') || sp.get('radius');
+          if (rRaw !== null) {
+            const r = parseInt(rRaw, 10);
+            if (ALLOWED_RADII.includes(r)) {
+              out.radius = r;
+              out.fromUrl = true;
+            }
+          }
+          const zRaw = sp.get('z');
+          if (zRaw !== null) {
+            const z = parseInt(zRaw, 10);
+            if (Number.isFinite(z) && z >= 5 && z <= 18) {
+              out.zoom = z;
+            }
+          }
+          const lRaw = sp.get('l') || sp.get('layer');
+          if (lRaw && MAP_LAYERS.some((l) => l.id === lRaw)) {
+            out.layer = lRaw;
+            out.fromUrl = true;
+          }
+        } catch (e) { /* URL解析に失敗した場合は初期値のまま */ }
+        return out;
+      }
+
+      const initialParams = parseInitialParams();
+      const initialZoom = Number.isFinite(initialParams.zoom)
+        ? initialParams.zoom
+        : (ZOOM_BY_RADIUS[initialParams.radius] || 14);
 
       const activeStatuses = new Set(STATUS_ORDER);
       let currentItems = [];
-      let currentRadius = 3000;
-      let lastQuery = { lat: INITIAL_LAT, lng: INITIAL_LNG, radius: 3000 };
+      let currentRadius = initialParams.radius;
+      let lastQuery = { lat: initialParams.lat, lng: initialParams.lng, radius: initialParams.radius };
+      let urlSyncEnabled = initialParams.fromUrl;
       let lastViewAnchor = null;
       let selectedIdx = null;
       let fetchSeq = 0;
       let suppressDirtyUntil = 0;
 
+      // DOM
       const panelEl = document.getElementById('panel');
+      const topRightEl = document.querySelector('.map-top-right');
+      const crosshairEl = document.getElementById('mapCrosshair');
       const gpsBtn = document.getElementById('gpsBtn');
-      const mobGpsBtn = document.getElementById('mobGpsBtn');
+      const fabGpsBtn = document.getElementById('fabGpsBtn');
       const searchAreaBtn = document.getElementById('searchAreaBtn');
       const searchAreaLabel = document.getElementById('searchAreaLabel');
       const radiusSeg = document.getElementById('radiusSeg');
@@ -911,45 +1679,199 @@
       const layerPopover = document.getElementById('layerPopover');
       const layerCloseBtn = document.getElementById('layerCloseBtn');
       const layerGroupsEl = document.getElementById('layerGroups');
+      const layerHintEl = document.getElementById('layerHint');
+
       const mobileMql = window.matchMedia('(max-width: 767px)');
 
-      const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([INITIAL_LAT, INITIAL_LNG], 14);
+      // 地図初期化
+      const map = L.map('map', {
+        zoomControl: false,
+        attributionControl: true,
+      }).setView([initialParams.lat, initialParams.lng], initialZoom);
+
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
+      // ---------- 地図切替＋未撮影エリアの淡色地図バックアップ ----------
+      let underlayLayer = null;
       let activeTileLayer = null;
+      let activeLayerDef = null;
+      const missingTileKeys = new Set();
+      let hintTimer = null;
       const layerButtons = new Map();
 
-      LAYER_GROUPS.forEach((g) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'lp-group';
-        const h = document.createElement('h3');
-        h.className = 'lp-group-title';
-        h.textContent = g.title;
-        const grid = document.createElement('div');
-        grid.className = 'lp-grid';
-        MAP_LAYERS.filter((l) => l.group === g.id).forEach((def) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'lp-opt';
-          btn.setAttribute('aria-pressed', 'false');
-          btn.innerHTML = '<span class="lp-opt-name">' + escapeHtml(def.name) + '</span><span class="lp-opt-sub">' + escapeHtml(def.sub) + '</span>';
-          btn.addEventListener('click', () => setMapLayer(def.id));
-          layerButtons.set(def.id, btn);
-          grid.appendChild(btn);
-        });
-        wrap.appendChild(h);
-        wrap.appendChild(grid);
-        layerGroupsEl.appendChild(wrap);
-      });
+      function applyStateParams(urlObj) {
+        urlObj.search = '';
+        urlObj.searchParams.set('lat', lastQuery.lat.toFixed(5));
+        urlObj.searchParams.set('lng', lastQuery.lng.toFixed(5));
+        urlObj.searchParams.set('r', String(lastQuery.radius));
+        const distFromQuery = map.getCenter().distanceTo([lastQuery.lat, lastQuery.lng]);
+        const useCurrentZoom = distFromQuery <= Math.max(lastQuery.radius * 1.5, 5000);
+        const z = useCurrentZoom ? Math.round(map.getZoom()) : (ZOOM_BY_RADIUS[lastQuery.radius] || 14);
+        if (Number.isFinite(z)) urlObj.searchParams.set('z', String(Math.min(18, Math.max(5, z))));
+        if (activeLayerDef) urlObj.searchParams.set('l', activeLayerDef.id);
+        return urlObj;
+      }
 
-      function setMapLayer(id) {
+      function buildShareUrl() {
+        return applyStateParams(new URL(SHARE_BASE_URL)).toString();
+      }
+
+      function syncUrlState() {
+        try {
+          if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
+          const nextUrl = applyStateParams(new URL(window.location.href));
+          if (nextUrl.toString() !== window.location.href) {
+            window.history.replaceState(null, '', nextUrl.toString());
+          }
+        } catch (e) { /* file:// 等の制限環境では無視 */ }
+      }
+
+      function buildLayerButton(def, isRow) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isRow ? 'lp-opt lp-opt--row' : 'lp-opt';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML =
+          '<span class="lp-opt-name">' + escapeHtml(def.name) + '</span>' +
+          '<span class="lp-opt-sub">' + escapeHtml(def.sub) + '</span>';
+        btn.addEventListener('click', () => setMapLayer(def.id));
+        layerButtons.set(def.id, btn);
+        return btn;
+      }
+
+      const topRow = document.createElement('div');
+      topRow.className = 'lp-top-row';
+
+      const mapGroup = document.createElement('div');
+      mapGroup.className = 'lp-group';
+      mapGroup.innerHTML = '<h3 class="lp-group-title">地図</h3>';
+      const mapGrid = document.createElement('div');
+      mapGrid.className = 'lp-grid--2';
+      MAP_LAYERS.filter((l) => l.group === 'map').forEach((def) => mapGrid.appendChild(buildLayerButton(def, false)));
+      mapGroup.appendChild(mapGrid);
+
+      const terrainGroup = document.createElement('div');
+      terrainGroup.className = 'lp-group';
+      terrainGroup.innerHTML = '<h3 class="lp-group-title">地形</h3>';
+      const terrainGrid = document.createElement('div');
+      terrainGrid.className = 'lp-grid--1';
+      MAP_LAYERS.filter((l) => l.group === 'terrain').forEach((def) => terrainGrid.appendChild(buildLayerButton(def, false)));
+      terrainGroup.appendChild(terrainGrid);
+
+      topRow.appendChild(mapGroup);
+      topRow.appendChild(terrainGroup);
+      layerGroupsEl.appendChild(topRow);
+
+      const photoGroup = document.createElement('div');
+      photoGroup.className = 'lp-group';
+      photoGroup.innerHTML = '<h3 class="lp-group-title">航空写真（年代別）</h3>';
+      const photoGrid = document.createElement('div');
+      photoGrid.className = 'lp-grid--2';
+      MAP_LAYERS.filter((l) => l.group === 'photo').forEach((def) => photoGrid.appendChild(buildLayerButton(def, true)));
+      photoGroup.appendChild(photoGrid);
+      layerGroupsEl.appendChild(photoGroup);
+
+      function updateMissingHint() {
+        if (!activeLayerDef || activeLayerDef.group === 'map' || missingTileKeys.size === 0) {
+          layerHintEl.hidden = true;
+          return;
+        }
+        const z = Math.min(Math.round(map.getZoom()), activeLayerDef.maxZoom);
+        const b = map.getPixelBounds(map.getCenter(), z);
+        if (!b || !b.min || !b.max) {
+          layerHintEl.hidden = true;
+          return;
+        }
+        const ts = 256;
+        const minX = Math.floor(b.min.x / ts);
+        const maxX = Math.floor((b.max.x - 1) / ts);
+        const minY = Math.floor(b.min.y / ts);
+        const maxY = Math.floor((b.max.y - 1) / ts);
+        let hasMissing = false;
+        for (const key of missingTileKeys) {
+          const parts = key.split('/');
+          const kz = Number(parts[0]);
+          const kx = Number(parts[1]);
+          const ky = Number(parts[2]);
+          if (kz === z && kx >= minX && kx <= maxX && ky >= minY && ky <= maxY) {
+            hasMissing = true;
+            break;
+          }
+        }
+        if (hasMissing) {
+          layerHintEl.textContent = activeLayerDef.group === 'terrain'
+            ? 'データがない箇所は淡色地図で表示中'
+            : '未撮影箇所は淡色地図で表示中';
+          layerHintEl.hidden = false;
+        } else {
+          layerHintEl.hidden = true;
+        }
+      }
+
+      function scheduleMissingHint() {
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = setTimeout(updateMissingHint, 120);
+      }
+
+      function setMapLayer(id, opts) {
+        const options = opts || {};
         const def = MAP_LAYERS.find((l) => l.id === id) || MAP_LAYERS[0];
+        activeLayerDef = def;
+        missingTileKeys.clear();
+        layerHintEl.hidden = true;
+
+        const needsUnderlay = def.group !== 'map';
+        if (needsUnderlay) {
+          if (!underlayLayer) {
+            underlayLayer = L.tileLayer(PALE_TILE_URL, {
+              maxNativeZoom: 18,
+              maxZoom: 18,
+              zIndex: 1,
+              opacity: 0.65,
+              className: 'ab-underlay-tile',
+              errorTileUrl: TRANSPARENT_TILE,
+              attribution: '',
+            }).addTo(map);
+          }
+        } else if (underlayLayer) {
+          map.removeLayer(underlayLayer);
+          underlayLayer = null;
+        }
+
         if (activeTileLayer) map.removeLayer(activeTileLayer);
-        activeTileLayer = L.tileLayer(def.url, { maxNativeZoom: def.maxZoom, maxZoom: 18, attribution: GSI_ATTR }).addTo(map);
+        const layer = L.tileLayer(def.url, {
+          maxNativeZoom: def.maxZoom,
+          maxZoom: 18,
+          zIndex: 2,
+          errorTileUrl: needsUnderlay ? TRANSPARENT_TILE : '',
+          attribution: GSI_ATTR,
+        });
+        if (needsUnderlay) {
+          layer.on('tileerror', (ev) => {
+            if (layer !== activeTileLayer || !ev || !ev.coords) return;
+            if (missingTileKeys.size > 1000) missingTileKeys.clear();
+            missingTileKeys.add(ev.coords.z + '/' + ev.coords.x + '/' + ev.coords.y);
+            scheduleMissingHint();
+          });
+        }
+        activeTileLayer = layer.addTo(map);
+
         layerButtons.forEach((btn, key) => btn.setAttribute('aria-pressed', String(key === def.id)));
         layerNowEl.textContent = def.short;
-        try { localStorage.setItem(LAYER_STORAGE_KEY, def.id); } catch (e) {}
+        layerToggleBtn.setAttribute('aria-label', '地図を切り替える（表示中：' + def.short + '）');
+        if (options.persist !== false) {
+          try { localStorage.setItem(LAYER_STORAGE_KEY, def.id); } catch (e) { /* 保存できない環境では無視 */ }
+        }
+        if (options.syncUrl !== false) {
+          urlSyncEnabled = true;
+          syncUrlState();
+        }
       }
+
+      map.on('moveend zoomend', updateMissingHint);
+      map.on('zoomend', () => {
+        if (urlSyncEnabled) syncUrlState();
+      });
 
       function toggleLayerPopover(force) {
         const nextOpen = typeof force === 'boolean' ? force : layerPopover.hidden;
@@ -958,14 +1880,22 @@
         layerToggleBtn.setAttribute('aria-expanded', String(nextOpen));
       }
       layerToggleBtn.addEventListener('click', () => toggleLayerPopover());
-      layerCloseBtn.addEventListener('click', () => { toggleLayerPopover(false); layerToggleBtn.focus(); });
+      layerCloseBtn.addEventListener('click', () => {
+        toggleLayerPopover(false);
+        layerToggleBtn.focus();
+      });
       document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape' && !layerPopover.hidden) { toggleLayerPopover(false); layerToggleBtn.focus(); }
+        if (ev.key === 'Escape' && !layerPopover.hidden) {
+          toggleLayerPopover(false);
+          layerToggleBtn.focus();
+        }
       });
 
       let savedLayer = null;
-      try { savedLayer = localStorage.getItem(LAYER_STORAGE_KEY); } catch (e) {}
-      setMapLayer(savedLayer && MAP_LAYERS.some((l) => l.id === savedLayer) ? savedLayer : 'std');
+      try { savedLayer = localStorage.getItem(LAYER_STORAGE_KEY); } catch (e) { savedLayer = null; }
+      const initialLayerId = initialParams.layer
+        || (savedLayer && MAP_LAYERS.some((l) => l.id === savedLayer) ? savedLayer : 'std');
+      setMapLayer(initialLayerId, { persist: false, syncUrl: false });
 
       const searchAreaGroup = L.layerGroup().addTo(map);
       const markerLayer = L.layerGroup().addTo(map);
@@ -977,22 +1907,41 @@
         if (s === '現存しない' || s === '解体' || s === '滅失') return '現存しない';
         return '不明';
       }
+
       function formatDist(m) {
         if (!Number.isFinite(m)) return '';
-        return m < 1000 ? Math.round(m) + 'm' : (m / 1000).toFixed(1) + 'km';
+        if (m < 1000) return Math.round(m) + 'm';
+        return (m / 1000).toFixed(1) + 'km';
       }
-      function formatRadius(m) { return m >= 1000 ? (m / 1000) + 'km' : m + 'm'; }
-      function padNo(n) { return n < 10 ? '0' + n : String(n); }
+
+      function formatRadius(m) {
+        return m >= 1000 ? (m / 1000) + 'km' : m + 'm';
+      }
+
+      function padNo(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
       function safePostUrl(raw) {
         const s = String(raw == null ? '' : raw).trim();
         if (!s) return '';
-        try { const u = new URL(s); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
+        try {
+          const u = new URL(s);
+          return u.protocol === 'https:' ? u.href : '';
+        } catch {
+          return '';
+        }
       }
+
       function escapeHtml(str) {
         return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
+
       function setStatus(text, mode) {
         statusMsg.textContent = text;
         statusWrap.classList.toggle('is-loading', mode === 'loading');
@@ -1000,8 +1949,8 @@
         searchAreaBtn.classList.toggle('is-loading', mode === 'loading');
         searchAreaLabel.textContent = mode === 'loading' ? '検索中…' : 'このエリアを検索';
       }
-      function setDirty(flag) { searchAreaBtn.classList.toggle('is-dirty', Boolean(flag)); }
 
+      // 見える地図領域の中心オフセット（スマホは上部ボタン行の下〜下部パネルの上）
       function getVisibleOffsetPx() {
         const size = map.getSize();
         const rect = panelEl.getBoundingClientRect();
@@ -1009,35 +1958,77 @@
           const occupiedLeft = Math.max(0, Math.min(size.x * 0.55, rect.right));
           return { x: occupiedLeft / 2, y: 0 };
         }
+        const topBarBottom = topRightEl ? topRightEl.getBoundingClientRect().bottom : 50;
+        const occupiedTop = Math.max(0, Math.min(size.y * 0.25, topBarBottom + 6));
         const occupiedBottom = Math.max(0, Math.min(size.y * 0.6, window.innerHeight - rect.top));
-        return { x: 0, y: -occupiedBottom / 2 };
+        return { x: 0, y: (occupiedTop - occupiedBottom) / 2 };
       }
+
+      function positionCrosshair() {
+        const size = map.getSize();
+        const offset = getVisibleOffsetPx();
+        crosshairEl.style.left = Math.round(size.x / 2 + offset.x) + 'px';
+        crosshairEl.style.top = Math.round(size.y / 2 + offset.y) + 'px';
+      }
+
+      function setDirty(flag) {
+        const isDirty = Boolean(flag);
+        searchAreaBtn.classList.toggle('is-dirty', isDirty);
+        if (isDirty) positionCrosshair();
+        crosshairEl.classList.toggle('is-visible', isDirty);
+      }
+
+      map.on('resize', positionCrosshair);
+      window.addEventListener('resize', positionCrosshair);
+      if (mobileMql.addEventListener) mobileMql.addEventListener('change', positionCrosshair);
+      else if (mobileMql.addListener) mobileMql.addListener(positionCrosshair);
+
+      function applyPopupPadding(marker) {
+        const popup = marker && marker.getPopup();
+        if (!popup) return;
+        const rect = panelEl.getBoundingClientRect();
+        const topBarBottom = topRightEl ? topRightEl.getBoundingClientRect().bottom : 52;
+        if (!mobileMql.matches) {
+          popup.options.autoPanPaddingTopLeft = L.point(Math.round(rect.right + 14), Math.round(topBarBottom + 12));
+          popup.options.autoPanPaddingBottomRight = L.point(16, 16);
+        } else {
+          popup.options.autoPanPaddingTopLeft = L.point(10, Math.round(topBarBottom + 10));
+          popup.options.autoPanPaddingBottomRight = L.point(10, Math.round(window.innerHeight - rect.top + 10));
+        }
+      }
+
       function getVisibleCenterLatLng() {
         const size = map.getSize();
         const offset = getVisibleOffsetPx();
         return map.containerPointToLatLng(L.point(size.x / 2 + offset.x, size.y / 2 + offset.y));
       }
-      function setViewToVisible(lat, lng, zoom) {
+
+      function setViewToVisible(lat, lng, zoom, animate) {
         const targetZoom = Number.isFinite(zoom) ? zoom : map.getZoom();
         const offset = getVisibleOffsetPx();
         const targetPx = map.project([lat, lng], targetZoom);
-        const rawCenter = map.unproject(L.point(targetPx.x - offset.x, targetPx.y - offset.y), targetZoom);
-        suppressDirtyUntil = Date.now() + 650;
-        map.setView(rawCenter, targetZoom, { animate: true });
+        const rawCenterPx = L.point(targetPx.x - offset.x, targetPx.y - offset.y);
+        const rawCenter = map.unproject(rawCenterPx, targetZoom);
+        suppressDirtyUntil = Date.now() + 900;
+        map.setView(rawCenter, targetZoom, { animate: animate !== false });
         lastViewAnchor = rawCenter;
       }
+
       function updateRadiusButtons(radiusM) {
         currentRadius = radiusM;
         radiusSeg.querySelectorAll('.seg-btn').forEach((btn) => {
-          const active = parseInt(btn.dataset.radius, 10) === radiusM;
+          const val = parseInt(btn.dataset.radius, 10);
+          const active = val === radiusM;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
       }
 
       function renderFilters() {
-        const counts = { '現存': 0, '現存しない': 0, '不明': 0 };
+        const counts = {};
+        STATUS_ORDER.forEach((k) => { counts[k] = 0; });
         currentItems.forEach((it) => { counts[normalizeStatus(it.status)]++; });
+
         filterChipsEl.innerHTML = '';
         STATUS_ORDER.forEach((key) => {
           const meta = STATUS_META[key];
@@ -1046,23 +2037,33 @@
           btn.type = 'button';
           btn.className = 'chip' + (isOn ? '' : ' off');
           btn.setAttribute('aria-pressed', String(isOn));
-          btn.innerHTML = '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span><span>' + escapeHtml(meta.label) + '</span><span class="cnt">' + counts[key] + '</span>';
+          btn.innerHTML =
+            '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '" aria-hidden="true"></span>' +
+            '<span>' + escapeHtml(meta.label) + '</span>' +
+            '<span class="cnt">' + counts[key] + '</span>';
           btn.addEventListener('click', () => {
-            if (activeStatuses.has(key)) activeStatuses.delete(key); else activeStatuses.add(key);
-            renderFilters(); renderResults();
+            if (activeStatuses.has(key)) activeStatuses.delete(key);
+            else activeStatuses.add(key);
+            renderFilters();
+            renderResults();
           });
           filterChipsEl.appendChild(btn);
         });
+
         resetFilterBtn.hidden = activeStatuses.size === STATUS_ORDER.length;
       }
+
       resetFilterBtn.addEventListener('click', () => {
         STATUS_ORDER.forEach((k) => activeStatuses.add(k));
-        renderFilters(); renderResults();
+        renderFilters();
+        renderResults();
       });
 
       function setActiveEntry(idx, shouldScroll) {
         selectedIdx = idx;
-        listEl.querySelectorAll('.entry').forEach((el) => el.classList.toggle('is-active', Number(el.dataset.idx) === idx));
+        listEl.querySelectorAll('.entry').forEach((el) => {
+          el.classList.toggle('is-active', Number(el.dataset.idx) === idx);
+        });
         markersByIdx.forEach((m, k) => {
           const el = m.getElement();
           if (el) el.classList.toggle('is-active', k === idx);
@@ -1074,19 +2075,69 @@
         }
       }
 
+      function focusItem(idx) {
+        const it = currentItems[idx];
+        const m = markersByIdx.get(idx);
+        if (!it || !m) return;
+        setActiveEntry(idx, false);
+        applyPopupPadding(m);
+        setViewToVisible(it.lat, it.lng, Math.max(map.getZoom(), 15));
+        setTimeout(() => {
+          if (selectedIdx === idx) m.openPopup();
+        }, 280);
+      }
+
       function createPinIcon(meta) {
         return L.divIcon({
           className: 'ab-pin-wrap',
           html: '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
-          iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16],
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+          popupAnchor: [0, -16],
         });
       }
 
       function drawSearchArea(lat, lng, radiusM) {
         searchAreaGroup.clearLayers();
-        L.circle([lat, lng], { radius: radiusM, color: '#ffffff', weight: 6, opacity: 0.85, fill: false, interactive: false }).addTo(searchAreaGroup);
-        L.circle([lat, lng], { radius: radiusM, color: '#1f5bd8', weight: 3, opacity: 0.92, dashArray: '10 6', fillColor: '#2f6fed', fillOpacity: 0.06, interactive: false }).addTo(searchAreaGroup);
-        L.circleMarker([lat, lng], { radius: 6, color: '#ffffff', weight: 2.5, fillColor: '#2f6fed', fillOpacity: 1, interactive: false }).addTo(searchAreaGroup);
+
+        L.circle([lat, lng], {
+          radius: radiusM,
+          color: '#ffffff',
+          weight: 6,
+          opacity: 0.85,
+          fill: false,
+          interactive: false,
+        }).addTo(searchAreaGroup);
+
+        L.circle([lat, lng], {
+          radius: radiusM,
+          color: '#1f5bd8',
+          weight: 3,
+          opacity: 0.92,
+          dashArray: '10 6',
+          fillColor: '#2f6fed',
+          fillOpacity: 0.06,
+          interactive: false,
+        }).addTo(searchAreaGroup);
+
+        L.circleMarker([lat, lng], {
+          radius: 11,
+          color: '#2f6fed',
+          weight: 2,
+          opacity: 0.45,
+          fillColor: '#2f6fed',
+          fillOpacity: 0.16,
+          interactive: false,
+        }).addTo(searchAreaGroup);
+
+        L.circleMarker([lat, lng], {
+          radius: 6,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#2f6fed',
+          fillOpacity: 1,
+          interactive: false,
+        }).addTo(searchAreaGroup);
       }
 
       function renderResults() {
@@ -1099,31 +2150,62 @@
           const stKey = normalizeStatus(it.status);
           if (activeStatuses.has(stKey)) filtered.push({ it, idx, stKey });
         });
-        metaCount.textContent = filtered.length + ' / ' + currentItems.length + '件';
+
+        const isCapped = currentItems.length >= MAX_RESULTS;
+        if (currentItems.length === 0) {
+          metaCount.textContent = '0件';
+        } else if (filtered.length === currentItems.length) {
+          metaCount.textContent = currentItems.length + '件';
+        } else {
+          metaCount.textContent = filtered.length + ' / ' + currentItems.length + '件';
+        }
+        metaCount.classList.toggle('is-capped', isCapped);
 
         if (filtered.length === 0) {
-          listEl.innerHTML = '<div class="empty">該当する建物がありません。範囲や印を切り替えてください。</div>';
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = currentItems.length === 0
+            ? '半径' + formatRadius(lastQuery.radius) + '以内に登録された旧建築が見つかりませんでした。地図を動かすか、範囲を広げて再検索してみてください。'
+            : '現在の絞り込み条件に該当する建物がありません。上の「印」を押して表示を切り替えてください。';
+          listEl.appendChild(empty);
           return;
         }
 
         filtered.forEach(({ it, idx, stKey }, displayPos) => {
           const meta = STATUS_META[stKey];
           const postUrl = safePostUrl(it.url);
-          const gmapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.lat + ',' + it.lng);
+          const gmapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
+            encodeURIComponent(it.lat + ',' + it.lng);
           const distStr = formatDist(it.dist_m);
 
-          const marker = L.marker([it.lat, it.lng], { icon: createPinIcon(meta), title: it.name, riseOnHover: true }).addTo(markerLayer);
-          marker.bindPopup(
-            '<div class="pop-meta-top"><span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '"><span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' + escapeHtml(meta.label) + '</span><span class="pop-dist">約 ' + escapeHtml(distStr) + '</span></div>' +
+          const marker = L.marker([it.lat, it.lng], {
+            icon: createPinIcon(meta),
+            title: it.name,
+            riseOnHover: true,
+          }).addTo(markerLayer);
+
+          const popHtml =
+            '<div class="pop-meta-top">' +
+              '<span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '">' +
+                '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
+                escapeHtml(meta.label) +
+              '</span>' +
+              '<span class="pop-dist">約 ' + escapeHtml(distStr) + '</span>' +
+            '</div>' +
             '<h3 class="pop-title">' + escapeHtml(it.name) + '</h3>' +
             '<div class="pop-links">' +
-              (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer"><span>@alterbau の記録を開く</span><span>↗</span></a>' : '') +
-              '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer"><span>Googleマップで見る</span><span>↗</span></a>' +
-            '</div>',
-            { maxWidth: 270, minWidth: 196 }
-          );
-          marker.on('click', () => setActiveEntry(idx, true));
-          marker.on('popupclose', () => { if (selectedIdx === idx) setActiveEntry(null, false); });
+              (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer"><span>@alterbau の記録を開く</span><span aria-hidden="true">↗</span></a>' : '') +
+              '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer"><span>Googleマップで見る</span><span aria-hidden="true">↗</span></a>' +
+            '</div>';
+
+          marker.bindPopup(popHtml, { maxWidth: 280, minWidth: 210 });
+          marker.on('click', () => {
+            applyPopupPadding(marker);
+            setActiveEntry(idx, true);
+          });
+          marker.on('popupclose', () => {
+            if (selectedIdx === idx) setActiveEntry(null, false);
+          });
           markersByIdx.set(idx, marker);
 
           const row = document.createElement('article');
@@ -1131,70 +2213,137 @@
           row.dataset.idx = String(idx);
           row.innerHTML =
             '<span class="entry-no">' + padNo(displayPos + 1) + '</span>' +
-            '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
+            '<span class="entry-sym" title="' + escapeHtml(meta.label) + '">' +
+              '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '" aria-hidden="true"></span>' +
+            '</span>' +
             '<h2 class="entry-title">' + escapeHtml(it.name) + '</h2>' +
             '<span class="entry-dist">' + escapeHtml(distStr) + '</span>' +
-            (postUrl ? '<a class="entry-link" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer">記録↗</a>' : '');
+            (postUrl ? '<a class="entry-link" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(it.name) + 'の記録を開く">記録↗</a>' : '');
+
+          row.addEventListener('mouseenter', () => {
+            const m = markersByIdx.get(idx);
+            const el = m && m.getElement();
+            if (el) el.classList.add('is-active');
+          });
+          row.addEventListener('mouseleave', () => {
+            if (selectedIdx === idx) return;
+            const m = markersByIdx.get(idx);
+            const el = m && m.getElement();
+            if (el) el.classList.remove('is-active');
+          });
           row.addEventListener('click', (ev) => {
             if (ev.target && ev.target.closest('a')) return;
-            setActiveEntry(idx, false);
-            setViewToVisible(it.lat, it.lng, Math.max(map.getZoom(), 15));
-            setTimeout(() => marker.openPopup(), 180);
+            focusItem(idx);
           });
+
           listEl.appendChild(row);
         });
+
+        if (isCapped) {
+          const capNote = document.createElement('div');
+          capNote.className = 'list-cap-note';
+          capNote.textContent = '近い順の最大' + MAX_RESULTS + '件を表示しています。範囲を狭めるか、地図を動かして検索するとほかの建物も見られます。';
+          listEl.appendChild(capNote);
+        }
       }
 
-      async function fetchNearby(lat, lng, radiusM, shouldFitMap) {
+      async function fetchNearby(lat, lng, radiusM, shouldFitMap, opts) {
+        const options = opts || {};
         const seq = ++fetchSeq;
         selectedIdx = null;
         lastQuery = { lat, lng, radius: radiusM };
         setDirty(false);
         drawSearchArea(lat, lng, radiusM);
         setStatus('周辺を検索中…', 'loading');
+
+        const endpoint =
+          API_BASE +
+          '/api/nearby?lat=' + encodeURIComponent(lat.toFixed(5)) +
+          '&lng=' + encodeURIComponent(lng.toFixed(5)) +
+          '&radius=' + encodeURIComponent(radiusM);
+
         try {
-          const res = await fetch(API_BASE + '/api/nearby?lat=' + lat.toFixed(5) + '&lng=' + lng.toFixed(5) + '&radius=' + radiusM);
+          const res = await fetch(endpoint, { method: 'GET' });
           if (seq !== fetchSeq) return;
-          if (!res.ok) { setStatus('取得エラー（HTTP ' + res.status + '）', 'error'); return; }
+
+          if (!res.ok) {
+            let errMsg = '取得エラー（HTTP ' + res.status + '）';
+            if (res.status === 400) errMsg = '日本国内の範囲で検索してください。';
+            else if (res.status === 403) errMsg = 'GitHub Pages上から開いてください。';
+            setStatus(errMsg, 'error');
+            return;
+          }
+
           const data = await res.json();
           if (seq !== fetchSeq) return;
+
           currentItems = Array.isArray(data.items) ? data.items : [];
           lastQuery.radius = Number.isFinite(data.radius_m) ? data.radius_m : radiusM;
           updateRadiusButtons(lastQuery.radius);
+
           renderFilters();
           renderResults();
-          if (shouldFitMap) setViewToVisible(lat, lng, ZOOM_BY_RADIUS[lastQuery.radius] || 14);
-          else lastViewAnchor = map.getCenter();
-          setStatus('半径' + formatRadius(lastQuery.radius) + '・近い順', 'idle');
+
+          if (shouldFitMap) {
+            const targetZoom = Number.isFinite(options.zoomOverride)
+              ? options.zoomOverride
+              : (ZOOM_BY_RADIUS[lastQuery.radius] || 14);
+            setViewToVisible(lat, lng, targetZoom, options.animate !== false);
+          } else {
+            lastViewAnchor = map.getCenter();
+          }
+
+          if (options.syncUrl !== false) {
+            urlSyncEnabled = true;
+            syncUrlState();
+          }
+
+          const isCapped = currentItems.length >= MAX_RESULTS;
+          setStatus(
+            '半径' + formatRadius(lastQuery.radius) + '・近い順' + (isCapped ? '（最大' + MAX_RESULTS + '件）' : ''),
+            'idle'
+          );
         } catch {
           if (seq !== fetchSeq) return;
-          setStatus('通信できませんでした。', 'error');
+          setStatus('通信できませんでした。回線状況をご確認ください。', 'error');
         }
       }
 
       function locateUser() {
-        if (!navigator.geolocation) { setStatus('位置情報非対応です。', 'error'); return; }
-        gpsBtn.disabled = mobGpsBtn.disabled = true;
+        if (!navigator.geolocation) {
+          setStatus('このブラウザは位置情報に対応していません。', 'error');
+          return;
+        }
+        gpsBtn.disabled = true;
+        fabGpsBtn.disabled = true;
         setStatus('現在地を取得中…', 'loading');
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            gpsBtn.disabled = mobGpsBtn.disabled = false;
+            gpsBtn.disabled = false;
+            fabGpsBtn.disabled = false;
             fetchNearby(pos.coords.latitude, pos.coords.longitude, currentRadius, true);
           },
-          () => {
-            gpsBtn.disabled = mobGpsBtn.disabled = false;
-            setStatus('現在地を取得できませんでした。', 'error');
+          (err) => {
+            gpsBtn.disabled = false;
+            fabGpsBtn.disabled = false;
+            if (err && err.code === 1) {
+              setStatus('位置情報がオフです。地図を動かして検索してください。', 'error');
+            } else {
+              setStatus('現在地を取得できませんでした。', 'error');
+            }
           },
           { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
         );
       }
 
       gpsBtn.addEventListener('click', locateUser);
-      mobGpsBtn.addEventListener('click', locateUser);
+      fabGpsBtn.addEventListener('click', locateUser);
+
       searchAreaBtn.addEventListener('click', () => {
         const c = getVisibleCenterLatLng();
         fetchNearby(c.lat, c.lng, currentRadius, false);
       });
+
       radiusSeg.querySelectorAll('.seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = parseInt(btn.dataset.radius, 10) || 3000;
@@ -1203,27 +2352,67 @@
           fetchNearby(lastQuery.lat, lastQuery.lng, val, true);
         });
       });
+
       map.on('moveend', () => {
         if (Date.now() < suppressDirtyUntil || !lastViewAnchor) return;
         if (map.getCenter().distanceTo(lastViewAnchor) > 180) setDirty(true);
       });
+
       shareBtn.addEventListener('click', () => {
-        const mapUrl = 'https://alterbau.github.io/alterbau-map/';
-        const text = currentItems.length > 0
-          ? '半径' + formatRadius(lastQuery.radius) + '以内に' + currentItems.length + '件。最寄りは『' + currentItems[0].name + '』。 #日刊旧建築\n' + mapUrl
-          : '旧建築の地図 by 日刊旧建築 #日刊旧建築\n' + mapUrl;
+        const mapUrl = buildShareUrl();
+        const rText = formatRadius(lastQuery.radius);
+        const layerTag = (activeLayerDef && activeLayerDef.group !== 'map')
+          ? '［' + activeLayerDef.short + '］'
+          : '';
+        let text;
+        if (currentItems.length > 0) {
+          const nearest = currentItems[0];
+          const stLabel = STATUS_META[normalizeStatus(nearest.status)].label;
+          text = 'この場所から半径' + rText + '以内に旧建築が' + currentItems.length + '件' +
+            (currentItems.length >= MAX_RESULTS ? '（最大' + MAX_RESULTS + '件表示）' : '') +
+            '。最寄りは『' + nearest.name + '』（' + stLabel + '・約' +
+            formatDist(nearest.dist_m) + '）。' + layerTag + ' #日刊旧建築\n' + mapUrl;
+        } else {
+          text = '現在地周辺の旧建築と記録をたどる「旧建築の地図 by 日刊旧建築」' + layerTag + ' #日刊旧建築\n' + mapUrl;
+        }
         window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
       });
 
+      // この地図について（初回のみ自動表示／共有URL経由ではスキップ）
       const aboutDialog = document.getElementById('aboutDialog');
-      const openAbout = () => aboutDialog.showModal ? aboutDialog.showModal() : aboutDialog.setAttribute('open', '');
-      const closeAbout = () => { aboutDialog.close ? aboutDialog.close() : aboutDialog.removeAttribute('open'); };
-      document.getElementById('aboutBtn').addEventListener('click', openAbout);
+      const aboutBtn = document.getElementById('aboutBtn');
+      const ABOUT_SEEN_KEY = 'alterbau-map-about-seen';
+      function openAbout() {
+        if (typeof aboutDialog.showModal === 'function') aboutDialog.showModal();
+        else aboutDialog.setAttribute('open', '');
+      }
+      function closeAbout() {
+        if (typeof aboutDialog.close === 'function') aboutDialog.close();
+        else aboutDialog.removeAttribute('open');
+        try { localStorage.setItem(ABOUT_SEEN_KEY, '1'); } catch (e) { /* 無視 */ }
+      }
+      aboutBtn.addEventListener('click', openAbout);
       document.getElementById('aboutCloseBtn').addEventListener('click', closeAbout);
       document.getElementById('aboutOkBtn').addEventListener('click', closeAbout);
+      aboutDialog.addEventListener('cancel', () => {
+        try { localStorage.setItem(ABOUT_SEEN_KEY, '1'); } catch (e) { /* 無視 */ }
+      });
+      aboutDialog.addEventListener('click', (ev) => {
+        if (ev.target === aboutDialog) closeAbout();
+      });
+      let aboutSeen = false;
+      try { aboutSeen = localStorage.getItem(ABOUT_SEEN_KEY) === '1'; } catch (e) { aboutSeen = true; }
+      if (!aboutSeen && !initialParams.fromUrl) openAbout();
 
+      // 初回表示
+      updateRadiusButtons(initialParams.radius);
+      positionCrosshair();
       renderFilters();
-      fetchNearby(INITIAL_LAT, INITIAL_LNG, 3000, true);
+      fetchNearby(initialParams.lat, initialParams.lng, initialParams.radius, true, {
+        zoomOverride: initialParams.zoom,
+        animate: false,
+        syncUrl: initialParams.fromUrl,
+      });
     })();
   </script>
 </body>
