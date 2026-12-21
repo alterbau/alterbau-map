@@ -373,7 +373,7 @@
     .sheet-handle {
       display: none;
       width: 100%;
-      min-height: 26px;
+      min-height: 24px;
       padding: 10px 0 6px;
       border: none;
       background: transparent;
@@ -575,7 +575,7 @@
       text-decoration: none;
     }
 
-    /* 図記号マーク（3区分） */
+    /* 図記号マーク（3区分：塗り丸／白抜きリング／グレー丸） */
     .sym {
       display: inline-block;
       width: 10px;
@@ -586,9 +586,11 @@
       box-sizing: border-box;
     }
     .sym--solid { background: var(--sym-color); }
-    .sym--dashed {
-      background: #f4f5f7;
-      border: 2px dashed var(--sym-color);
+    .sym--ring {
+      width: 11px;
+      height: 11px;
+      background: #ffffff;
+      border: 2.5px solid var(--sym-color);
     }
     .sym--muted { background: var(--sym-color); }
 
@@ -829,13 +831,13 @@
       border: 2.5px solid #ffffff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
     }
-    .ab-pin--dashed {
+    .ab-pin--ring {
       width: 18px;
       height: 18px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.96);
-      border: 2.5px dashed var(--pin-color);
-      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
+      border: 3.5px solid var(--pin-color);
+      box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(0, 0, 0, 0.42);
     }
     .ab-pin--muted {
       width: 15px;
@@ -848,6 +850,10 @@
     .ab-pin-wrap.is-active .ab-pin {
       transform: scale(1.42);
       box-shadow: 0 0 0 6px rgba(47, 111, 237, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    .ab-pin-wrap.is-active .ab-pin--ring {
+      transform: scale(1.38);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px rgba(47, 111, 237, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
     }
 
     /* 地図ポップアップ（ガラス） */
@@ -1069,44 +1075,124 @@
     }
 
     /* =================================================================
-       モバイル最適化
+       モバイル最適化（タイトルバー上部固定＋1行マップ操作）
        ================================================================= */
     @media (max-width: 767px) {
       .leaflet-control-zoom,
       .leaflet-control-attribution { display: none; }
 
-      .map-top-right {
+      .stage[data-snap="peek"] { --sheet-h: 152px; }
+      .stage[data-snap="mid"] { --sheet-h: 46dvh; }
+      .stage[data-snap="tall"] {
+        --sheet-h: min(84dvh, calc(100dvh - max(10px, env(safe-area-inset-top)) - var(--mob-head-h, 64px) - 10px));
+      }
+
+      /* タイトルバーを画面上部に固定 */
+      .panel-head {
+        position: absolute;
         top: max(10px, env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        z-index: 515;
+        padding: 11px 12px 10px 16px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.88);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-sm);
+      }
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .panel-head { background: #ffffff; }
+      }
+      .head-skyline {
+        opacity: 0.24;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
+      }
+      .head-row {
+        align-items: center;
+        gap: 8px;
+      }
+      .brand-row {
+        flex-wrap: nowrap;
+        gap: 6px;
+        min-width: 0;
+      }
+      .brand-title {
+        font-size: 18.5px;
+        letter-spacing: 0.06em;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+      .brand-by {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+      .brand-en {
+        margin: 2px 0 0;
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+      }
+      .about-btn {
+        width: 38px;
+        height: 38px;
+        margin: 0 -2px 0 0;
+      }
+      .about-btn svg { width: 20px; height: 20px; }
+
+      /* タイトルバー直下に1行でマップボタンを配置 */
+      .map-top-center {
+        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 8px);
+        left: 10px;
+        transform: none;
+      }
+      .area-btn {
+        height: 38px;
+        padding: 0 12px;
+        font-size: 12px;
+        gap: 5px;
+      }
+      .area-btn svg { width: 14px; height: 14px; }
+
+      .map-top-right {
+        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 8px);
         right: 10px;
         gap: 6px;
       }
       .top-btn {
-        padding: 0 14px;
-        font-size: 12.5px;
+        height: 38px;
+        padding: 0 12px;
+        font-size: 12px;
+        gap: 5px;
       }
+      .top-btn svg { width: 14px; height: 14px; }
+      .top-btn .layer-now { max-width: 7.2em; }
       .top-btn .hide-sm { display: none; }
       .top-btn.hide-sm { display: none; }
+      #shareBtn {
+        width: 38px;
+        padding: 0;
+        justify-content: center;
+      }
+
       .layer-popover {
-        top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 54px);
         right: 10px;
         width: calc(100vw - 20px);
-        max-height: calc(100dvh - 80px);
+        max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - var(--mob-head-h, 64px) - 68px - env(safe-area-inset-bottom));
         z-index: 520;
         background: rgba(255, 255, 255, 0.96);
       }
-      .map-top-center {
-        top: calc(max(10px, env(safe-area-inset-top)) + 52px);
-        left: 50%;
-      }
-      .area-btn {
-        height: 40px;
-        padding: 0 16px;
-        font-size: 13px;
-      }
+
       .fab-gps {
         display: inline-flex;
         bottom: calc(var(--sheet-h, 46dvh) + 12px);
-        transition: bottom 0.25s ease;
+        transition: bottom 0.25s ease, opacity 0.2s ease;
+      }
+      .stage[data-snap="tall"] .fab-gps {
+        opacity: 0;
+        pointer-events: none;
       }
 
       .panel {
@@ -1130,25 +1216,16 @@
       .panel > * { flex-shrink: 0; }
       .list { flex: none; overflow: visible; min-height: auto; }
       .sheet-handle {
+        display: flex;
         position: sticky;
         top: 0;
         z-index: 2;
-        background: rgba(255, 255, 255, 0.97);
+        background: rgba(255, 255, 255, 0.94);
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
       }
-      .panel[data-snap="peek"] { --sheet-h: 176px; }
-      .panel[data-snap="mid"] { --sheet-h: 46dvh; }
-      .panel[data-snap="tall"] { --sheet-h: 84dvh; }
 
-      .sheet-handle { display: flex; }
-      .panel-head { padding: 4px 18px 10px; }
-      .head-skyline {
-        opacity: 0.24;
-        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
-        mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
-      }
-      .brand-title { font-size: 21px; }
-      .panel-controls { padding: 10px 18px 10px; gap: 10px; }
-      .btn-gps { height: 46px; font-size: 14px; }
+      .panel-controls { padding: 8px 18px 10px; gap: 8px; }
+      .btn-gps { height: 44px; font-size: 14px; }
       .panel-filters { padding: 2px 18px 10px; }
       .chip-list {
         flex-wrap: nowrap;
@@ -1176,7 +1253,7 @@
   </style>
 </head>
 <body>
-  <div class="stage">
+  <div id="stage" class="stage" data-snap="mid">
     <div id="map" role="application" aria-label="旧建築アーカイブマップ"></div>
 
     <!-- 中央上：このエリアを検索 -->
@@ -1244,7 +1321,7 @@
         <span class="sheet-bar" aria-hidden="true"></span>
       </button>
 
-      <header class="panel-head">
+      <header id="panelHead" class="panel-head">
         <!-- タイトルバック：街並みの単線立面図（実線＝現存／破線＝現存しない） -->
         <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <!-- ベースライン -->
@@ -1505,7 +1582,7 @@
         <h3 class="about-h">印の見方</h3>
         <ul class="about-legend">
           <li><span class="sym sym--solid" style="--sym-color:#339980" aria-hidden="true"></span>現存</li>
-          <li><span class="sym sym--dashed" style="--sym-color:#3f444c" aria-hidden="true"></span>現存しない</li>
+          <li><span class="sym sym--ring" style="--sym-color:#3f444c" aria-hidden="true"></span>現存しない</li>
           <li><span class="sym sym--muted" style="--sym-color:#6b7280" aria-hidden="true"></span>不明</li>
         </ul>
       </section>
@@ -1550,11 +1627,11 @@
         { id: 'relief',        group: 'terrain', name: '色別標高図',   sub: '土地の高さ',       short: '色別標高図',     url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
       ];
 
-      // 「印」3区分（形＋色で識別／旧6区分・空欄を自動集約）
+      // 「印」3区分（塗り丸／白抜きリング／グレー丸）
       const STATUS_ORDER = ['現存', '現存しない', '不明'];
       const STATUS_META = {
         '現存':       { label: '現存',       color: '#339980', textColor: '#1e6f5d', shape: 'solid' },
-        '現存しない': { label: '現存しない', color: '#3f444c', textColor: '#3f444c', shape: 'dashed' },
+        '現存しない': { label: '現存しない', color: '#3f444c', textColor: '#3f444c', shape: 'ring' },
         '不明':       { label: '不明',       color: '#6b7280', textColor: '#5b6370', shape: 'muted' },
       };
 
@@ -1570,7 +1647,9 @@
       let suppressDirtyUntil = 0;
 
       // DOM
+      const stageEl = document.getElementById('stage');
       const panelEl = document.getElementById('panel');
+      const panelHeadEl = document.getElementById('panelHead');
       const sheetHandle = document.getElementById('sheetHandle');
       const gpsBtn = document.getElementById('gpsBtn');
       const fabGpsBtn = document.getElementById('fabGpsBtn');
@@ -1589,6 +1668,43 @@
       const layerPopover = document.getElementById('layerPopover');
       const layerCloseBtn = document.getElementById('layerCloseBtn');
       const layerGroupsEl = document.getElementById('layerGroups');
+
+      // スマホ時はタイトルバーを画面上部（.stage直下）へ固定配置
+      const mobileMql = window.matchMedia('(max-width: 767px)');
+
+      function updateMobHeadHeight() {
+        if (!mobileMql.matches) {
+          stageEl.style.removeProperty('--mob-head-h');
+          return;
+        }
+        const h = Math.ceil(panelHeadEl.getBoundingClientRect().height);
+        if (h > 0) stageEl.style.setProperty('--mob-head-h', h + 'px');
+      }
+
+      function syncHeaderPlacement() {
+        if (mobileMql.matches) {
+          if (panelHeadEl.parentElement !== stageEl) {
+            stageEl.insertBefore(panelHeadEl, panelEl);
+          }
+          updateMobHeadHeight();
+        } else {
+          if (panelHeadEl.parentElement !== panelEl) {
+            sheetHandle.insertAdjacentElement('afterend', panelHeadEl);
+          }
+          stageEl.style.removeProperty('--mob-head-h');
+        }
+      }
+
+      if (typeof mobileMql.addEventListener === 'function') {
+        mobileMql.addEventListener('change', syncHeaderPlacement);
+      } else if (typeof mobileMql.addListener === 'function') {
+        mobileMql.addListener(syncHeaderPlacement);
+      }
+      window.addEventListener('resize', updateMobHeadHeight);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateMobHeadHeight);
+      }
+      syncHeaderPlacement();
 
       // 地図初期化
       const map = L.map('map', {
@@ -1725,12 +1841,15 @@
       function getVisibleOffsetPx() {
         const size = map.getSize();
         const rect = panelEl.getBoundingClientRect();
-        if (window.innerWidth >= 768) {
+        if (!mobileMql.matches) {
           const occupiedLeft = Math.max(0, Math.min(size.x * 0.55, rect.right));
           return { x: occupiedLeft / 2, y: 0 };
         }
-        const occupiedBottom = Math.max(0, Math.min(size.y * 0.72, window.innerHeight - rect.top));
-        return { x: 0, y: -occupiedBottom / 2 };
+        const headRect = panelHeadEl.getBoundingClientRect();
+        const occupiedTop = Math.max(0, Math.min(size.y * 0.35, headRect.bottom + 46));
+        const targetSheetH = stageEl.dataset.snap === 'peek' ? 152 : (window.innerHeight - rect.top);
+        const occupiedBottom = Math.max(0, Math.min(size.y * 0.72, targetSheetH));
+        return { x: 0, y: (occupiedTop - occupiedBottom) / 2 };
       }
 
       function getVisibleCenterLatLng() {
@@ -1761,15 +1880,13 @@
       }
 
       function setSheetSnap(snap) {
-        if (window.innerWidth >= 768) return;
+        if (!mobileMql.matches) return;
+        stageEl.dataset.snap = snap;
         panelEl.dataset.snap = snap;
-        if (snap === 'peek') panelEl.style.setProperty('--sheet-h', '176px');
-        else if (snap === 'tall') panelEl.style.setProperty('--sheet-h', '84dvh');
-        else panelEl.style.setProperty('--sheet-h', '46dvh');
       }
 
       sheetHandle.addEventListener('click', () => {
-        const cur = panelEl.dataset.snap || 'mid';
+        const cur = stageEl.dataset.snap || 'mid';
         setSheetSnap(cur === 'mid' ? 'tall' : cur === 'tall' ? 'peek' : 'mid');
       });
 
@@ -1829,7 +1946,7 @@
         const m = markersByIdx.get(idx);
         if (!it || !m) return;
         setActiveEntry(idx, false);
-        if (window.innerWidth < 768) setSheetSnap('peek');
+        if (mobileMql.matches) setSheetSnap('peek');
         setViewToVisible(it.lat, it.lng, Math.max(map.getZoom(), 15));
         setTimeout(() => { m.openPopup(); }, 180);
       }
@@ -2066,7 +2183,7 @@
           (pos) => {
             gpsBtn.disabled = false;
             fabGpsBtn.disabled = false;
-            if (window.innerWidth < 768) setSheetSnap('mid');
+            if (mobileMql.matches) setSheetSnap('mid');
             fetchNearby(pos.coords.latitude, pos.coords.longitude, currentRadius, true);
           },
           (err) => {
