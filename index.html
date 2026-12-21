@@ -29,9 +29,9 @@
       --accent-soft: #e8effe;
 
       /* ガラス素材 */
-      --glass: rgba(255, 255, 255, 0.66);
-      --glass-strong: rgba(255, 255, 255, 0.88);
-      --glass-border: rgba(255, 255, 255, 0.92);
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.94);
       --glass-blur: blur(22px) saturate(1.7);
 
       /* 「印」3区分（形＋色で識別） */
@@ -46,9 +46,9 @@
       --font-num: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 
       --panel-w: 384px;
-      --r-xl: 28px;
-      --r-lg: 20px;
-      --r-md: 14px;
+      --r-xl: 26px;
+      --r-lg: 18px;
+      --r-md: 12px;
       --shadow: 0 18px 48px rgba(20, 22, 31, 0.16), 0 2px 6px rgba(20, 22, 31, 0.06);
       --shadow-sm: 0 8px 24px rgba(20, 22, 31, 0.14), 0 1px 3px rgba(20, 22, 31, 0.06);
     }
@@ -128,9 +128,9 @@
       background: transparent !important;
       color: var(--ink) !important;
       border-bottom: 1px solid rgba(20, 22, 31, 0.08) !important;
-      width: 42px !important;
-      height: 42px !important;
-      line-height: 41px !important;
+      width: 40px !important;
+      height: 40px !important;
+      line-height: 39px !important;
       font-weight: 700 !important;
     }
     .leaflet-control-zoom a:last-child { border-bottom: none !important; }
@@ -159,25 +159,25 @@
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      height: 44px;
-      padding: 0 18px;
+      gap: 7px;
+      height: 42px;
+      padding: 0 16px;
       border-radius: 999px;
       color: var(--ink);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
     }
-    .area-btn:hover { background: rgba(255, 255, 255, 0.86); }
+    .area-btn:hover { background: rgba(255, 255, 255, 0.9); }
     .area-btn.is-dirty {
       background: rgba(20, 22, 31, 0.9);
       color: #ffffff;
       border-color: rgba(20, 22, 31, 0.9);
     }
     .area-btn.is-dirty:hover { background: #14161f; }
-    .area-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .area-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
     .area-btn.is-loading svg { animation: spin 0.9s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -194,9 +194,9 @@
     .top-btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      height: 44px;
-      padding: 0 16px;
+      gap: 6px;
+      height: 42px;
+      padding: 0 15px;
       border-radius: 999px;
       color: var(--ink);
       font-size: 13px;
@@ -205,59 +205,59 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .top-btn:hover { background: rgba(255, 255, 255, 0.86); }
+    .top-btn:hover { background: rgba(255, 255, 255, 0.9); }
     .top-btn.is-open {
       background: rgba(20, 22, 31, 0.9);
       color: #ffffff;
       border-color: rgba(20, 22, 31, 0.9);
     }
-    .top-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .top-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
     .top-btn .layer-now {
       max-width: 9em;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* 地図切替パネル（1枚ずつ） */
+    /* 地図切替パネル（1画面に収まるコンパクト設計） */
     .layer-popover {
       position: absolute;
-      top: calc(max(16px, env(safe-area-inset-top)) + 54px);
+      top: calc(max(16px, env(safe-area-inset-top)) + 50px);
       right: 16px;
-      width: 340px;
-      max-width: calc(100vw - 32px);
-      max-height: calc(100dvh - 100px);
+      width: 312px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 84px);
       overflow-y: auto;
       z-index: 470;
-      border-radius: var(--r-xl);
-      padding: 18px;
+      border-radius: 22px;
+      padding: 13px 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
     }
     .layer-popover[hidden] { display: none; }
     .lp-head {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .lp-title {
       margin: 0;
-      font-size: 17px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--ink);
     }
     .lp-sub {
-      margin: 3px 0 0;
-      font-size: 12.5px;
-      color: var(--ink-2);
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--ink-3);
     }
     .lp-close {
-      width: 40px;
-      height: 40px;
+      width: 32px;
+      height: 32px;
       flex-shrink: 0;
       border: none;
-      border-radius: 20px;
+      border-radius: 16px;
       background: rgba(20, 22, 31, 0.06);
       color: var(--ink);
       cursor: pointer;
@@ -266,15 +266,20 @@
       justify-content: center;
     }
     .lp-close:hover { background: rgba(20, 22, 31, 0.12); }
-    .lp-close svg { width: 16px; height: 16px; }
-    .lp-group {
+    .lp-close svg { width: 14px; height: 14px; }
+    .lp-groups {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
+    .lp-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
     .lp-group-title {
       margin: 0;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--ink-2);
       letter-spacing: 0.04em;
@@ -282,19 +287,19 @@
     .lp-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 5px;
     }
     .lp-opt {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 2px;
-      min-height: 54px;
-      padding: 9px 12px 9px 12px;
-      border-radius: var(--r-md);
+      gap: 1px;
+      min-height: 40px;
+      padding: 6px 24px 6px 10px;
+      border-radius: 10px;
       border: 1.5px solid transparent;
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.78);
       color: var(--ink);
       text-align: left;
       cursor: pointer;
@@ -302,15 +307,16 @@
     }
     .lp-opt:hover { background: #ffffff; }
     .lp-opt-name {
-      font-size: 13.5px;
+      font-size: 12.5px;
       font-weight: 700;
-      line-height: 1.35;
+      line-height: 1.25;
     }
     .lp-opt-sub {
       font-family: var(--font-num);
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 10.5px;
+      font-weight: 500;
       color: var(--ink-3);
+      line-height: 1.2;
       font-variant-numeric: tabular-nums;
     }
     .lp-opt[aria-pressed="true"] {
@@ -321,40 +327,41 @@
     .lp-opt[aria-pressed="true"]::after {
       content: "";
       position: absolute;
-      top: 9px;
-      right: 10px;
-      width: 16px;
-      height: 16px;
+      top: 50%;
+      right: 7px;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5'/%3E%3C/svg%3E") center / 12px no-repeat;
+      background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5'/%3E%3C/svg%3E") center / 10px no-repeat;
     }
     .lp-note {
       display: flex;
-      gap: 8px;
-      font-size: 11.5px;
-      line-height: 1.6;
+      gap: 6px;
+      font-size: 10.5px;
+      line-height: 1.45;
       color: var(--ink-2);
       background: rgba(20, 22, 31, 0.04);
-      border-radius: var(--r-md);
-      padding: 10px 12px;
+      border-radius: 10px;
+      padding: 7px 9px;
     }
-    .lp-note svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; }
+    .lp-note svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 1px; }
 
     /* スマホ用現在地フローティングボタン */
     .fab-gps {
       display: none;
       position: absolute;
-      right: 14px;
+      right: 12px;
       z-index: 450;
-      width: 50px;
-      height: 50px;
-      border-radius: 25px;
+      width: 46px;
+      height: 46px;
+      border-radius: 23px;
       color: var(--ink);
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
-    .fab-gps svg { width: 20px; height: 20px; }
+    .fab-gps svg { width: 19px; height: 19px; }
 
     /* 左パネル */
     .panel {
@@ -370,30 +377,11 @@
       overflow: hidden;
     }
 
-    .sheet-handle {
-      display: none;
-      width: 100%;
-      min-height: 24px;
-      padding: 10px 0 6px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      flex-direction: column;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .sheet-bar {
-      width: 44px;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(20, 22, 31, 0.22);
-    }
-
     /* ヘッダー（単線立面図タイトルバック） */
     .panel-head {
       position: relative;
       overflow: hidden;
-      padding: 20px 22px 12px;
+      padding: 18px 20px 10px;
       flex-shrink: 0;
     }
     .head-skyline {
@@ -417,7 +405,7 @@
     .brand-title {
       margin: 0;
       font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 400;
       letter-spacing: 0.08em;
       line-height: 1.3;
@@ -425,16 +413,16 @@
     }
     .brand-by {
       font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 400;
       letter-spacing: 0.06em;
       color: var(--ink-2);
       white-space: nowrap;
     }
     .brand-en {
-      margin: 4px 0 0;
+      margin: 3px 0 0;
       font-family: var(--font-num);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 500;
       letter-spacing: 0.18em;
       text-transform: uppercase;
@@ -443,41 +431,41 @@
 
     /* 検索操作 */
     .panel-controls {
-      padding: 12px 22px 14px;
+      padding: 8px 20px 10px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
       flex-shrink: 0;
     }
     .btn-gps {
       width: 100%;
-      height: 50px;
+      height: 44px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 0 16px;
-      border-radius: 25px;
+      gap: 7px;
+      padding: 0 14px;
+      border-radius: 22px;
       border: none;
       background: var(--accent);
       color: #ffffff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(47, 111, 237, 0.28);
+      box-shadow: 0 5px 14px rgba(47, 111, 237, 0.25);
       transition: background 0.15s ease, opacity 0.15s ease;
     }
     .btn-gps:hover { background: var(--accent-hover); }
     .btn-gps:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-gps svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .btn-gps svg { width: 16px; height: 16px; flex-shrink: 0; }
 
     .radius-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .radius-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--ink-2);
       white-space: nowrap;
@@ -486,19 +474,19 @@
       flex: 1;
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      padding: 3px;
+      padding: 2px;
       border-radius: 999px;
       background: rgba(20, 22, 31, 0.06);
     }
     .seg-btn {
-      min-height: 36px;
+      min-height: 32px;
       padding: 0 2px;
       border: none;
       border-radius: 999px;
       background: transparent;
       color: var(--ink-2);
       font-family: var(--font-num);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -507,30 +495,30 @@
       background: #ffffff;
       color: var(--ink);
       font-weight: 700;
-      box-shadow: 0 1px 4px rgba(20, 22, 31, 0.14);
+      box-shadow: 0 1px 3px rgba(20, 22, 31, 0.14);
     }
 
     /* 印フィルタ */
     .panel-filters {
-      padding: 4px 22px 12px;
+      padding: 2px 20px 8px;
       flex-shrink: 0;
     }
     .filters-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
     .filters-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--ink-2);
     }
     .reset-btn {
       border: none;
       background: transparent;
-      padding: 4px 0;
-      font-size: 12.5px;
+      padding: 2px 0;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--accent-hover);
       cursor: pointer;
@@ -545,14 +533,14 @@
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 34px;
-      padding: 0 12px;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: #ffffff;
       color: var(--ink);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -568,7 +556,7 @@
     .chip.off .sym { filter: grayscale(1); opacity: 0.55; }
     .chip .cnt {
       font-family: var(--font-num);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
@@ -578,8 +566,8 @@
     /* 図記号マーク（3区分：塗り丸／白抜きリング／グレー丸） */
     .sym {
       display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       flex-shrink: 0;
       position: relative;
@@ -587,36 +575,37 @@
     }
     .sym--solid { background: var(--sym-color); }
     .sym--ring {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       background: #ffffff;
-      border: 2.5px solid var(--sym-color);
+      border: 2.2px solid var(--sym-color);
     }
     .sym--muted { background: var(--sym-color); }
 
     /* メタ行 */
     .list-meta {
-      margin: 0 14px;
-      padding: 10px 8px;
+      margin: 0 16px;
+      padding: 7px 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--ink-2);
       border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
       flex-shrink: 0;
     }
     .status-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       min-width: 0;
     }
     .status-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--st-existing);
       flex-shrink: 0;
@@ -636,24 +625,23 @@
     }
     .meta-count {
       font-family: var(--font-num);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--ink);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
-    /* 一覧リスト */
+    /* 一覧リスト（コンパクトな1行型） */
     .list {
       flex: 1;
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       min-height: 0;
-      padding: 4px 14px 14px;
+      padding: 0 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
     }
     .list::-webkit-scrollbar { width: 6px; }
     .list::-webkit-scrollbar-thumb {
@@ -661,35 +649,24 @@
       border-radius: 999px;
     }
 
-    /* 案内カード（エージェント風の要約） */
+    /* 案内バー（最寄り1件の要約） */
     .guide {
       display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      padding: 14px 16px;
-      border-radius: var(--r-lg);
-      background: linear-gradient(var(--accent-soft), var(--accent-soft));
-      border: 1px solid #d3e0fc;
-    }
-    .guide-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 16px;
-      background: #ffffff;
-      color: var(--accent-hover);
-      display: inline-flex;
+      gap: 6px;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .guide-icon svg { width: 16px; height: 16px; }
-    .guide-text {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.65;
+      margin: 6px 0 2px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #d3e0fc;
+      font-size: 11.5px;
+      line-height: 1.4;
       color: var(--ink);
     }
-    .guide-text strong { font-weight: 700; }
+    .guide-text {
+      margin: 0;
+      min-width: 0;
+    }
     .guide-link {
       display: inline;
       padding: 0;
@@ -703,109 +680,90 @@
     }
 
     .entry {
-      padding: 14px 16px;
-      border-radius: var(--r-lg);
-      background: var(--bg-sub);
-      border: 1.5px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 8px;
+      border-bottom: 1px solid rgba(20, 22, 31, 0.07);
+      background: transparent;
       cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease;
+      transition: background 0.1s ease;
     }
     .entry:hover { background: var(--bg-hover); }
     .entry.is-active {
       background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-    .entry-top {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
+      border-radius: 8px;
+      border-bottom-color: transparent;
     }
     .entry-no {
+      width: 19px;
       font-family: var(--font-num);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 600;
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .entry-sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
     .entry-title {
       margin: 0;
       flex: 1;
       min-width: 0;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 700;
-      line-height: 1.45;
+      line-height: 1.32;
       color: var(--ink);
       word-break: break-word;
     }
     .entry-dist {
       font-family: var(--font-num);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--ink-2);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .entry-bottom {
-      margin-top: 9px;
-      padding-left: 27px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .st-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 1px solid var(--line);
-      font-size: 12px;
+    .entry-link {
+      font-size: 11.5px;
       font-weight: 700;
-      color: var(--tag-color, var(--sym-color));
-      line-height: 1.45;
-    }
-    .entry-links {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 13px;
-    }
-    .entry-links a {
       color: var(--accent-hover);
       text-decoration: none;
-      font-weight: 700;
-      padding: 4px 0;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 2px 3px;
     }
-    .entry-links a:hover { text-decoration: underline; }
+    .entry-link:hover { text-decoration: underline; }
 
     .empty {
-      padding: 28px 18px;
-      font-size: 14px;
+      padding: 20px 14px;
+      font-size: 13px;
       color: var(--ink-2);
-      line-height: 1.8;
+      line-height: 1.7;
       text-align: center;
       background: var(--bg-sub);
-      border-radius: var(--r-lg);
+      border-radius: 12px;
+      margin-top: 8px;
     }
 
     /* パネル下フッター */
     .panel-foot {
-      padding: 10px 22px 14px;
+      padding: 8px 18px 11px;
       border-top: 1px solid var(--line);
-      font-size: 10.5px;
-      line-height: 1.6;
+      font-size: 10px;
+      line-height: 1.5;
       color: var(--ink-2);
       flex-shrink: 0;
     }
     .panel-foot a { color: var(--accent-hover); }
     .panel-foot .copy {
       display: block;
-      margin-top: 3px;
+      margin-top: 2px;
       font-weight: 700;
       color: var(--ink);
     }
@@ -867,9 +825,9 @@
       box-shadow: var(--shadow);
       padding: 0;
     }
-    .leaflet-popup-tip { background: rgba(255, 255, 255, 0.92); }
+    .leaflet-popup-tip { background: rgba(255, 255, 255, 0.94); }
     .leaflet-popup-content {
-      margin: 16px 18px;
+      margin: 14px 16px;
       min-width: 210px;
       font-family: var(--font-sans);
     }
@@ -877,29 +835,42 @@
       color: var(--ink-2);
       top: 8px;
       right: 8px;
-      width: 28px;
-      height: 28px;
-      font-size: 20px;
-      line-height: 26px;
+      width: 26px;
+      height: 26px;
+      font-size: 19px;
+      line-height: 24px;
     }
     .pop-meta-top {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
+    }
+    .st-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--tag-color, var(--sym-color));
+      line-height: 1.4;
     }
     .pop-dist {
       font-family: var(--font-num);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--ink-2);
       font-variant-numeric: tabular-nums;
     }
     .pop-title {
-      margin: 0 0 12px;
-      font-size: 17px;
+      margin: 0 0 11px;
+      font-size: 16px;
       font-weight: 700;
-      line-height: 1.45;
+      line-height: 1.4;
       color: var(--ink);
     }
     .pop-links {
@@ -910,14 +881,14 @@
     .pop-links a {
       color: var(--ink);
       text-decoration: none;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 21px;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 19px;
       background: rgba(20, 22, 31, 0.05);
     }
     .pop-links a:first-child {
@@ -936,12 +907,12 @@
       gap: 10px;
     }
     .about-btn {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       flex-shrink: 0;
-      margin: -4px -8px 0 0;
+      margin: -2px -6px 0 0;
       border: none;
-      border-radius: 22px;
+      border-radius: 20px;
       background: transparent;
       color: var(--ink-2);
       display: inline-flex;
@@ -950,7 +921,7 @@
       cursor: pointer;
     }
     .about-btn:hover { background: rgba(20, 22, 31, 0.06); color: var(--ink); }
-    .about-btn svg { width: 22px; height: 22px; }
+    .about-btn svg { width: 21px; height: 21px; }
 
     /* この地図について（ダイアログ） */
     .about {
@@ -959,7 +930,7 @@
       padding: 0;
       border: 1px solid var(--glass-border);
       border-radius: var(--r-xl);
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
       box-shadow: var(--shadow);
@@ -972,10 +943,10 @@
       backdrop-filter: blur(3px);
     }
     .about-inner {
-      padding: 22px 22px 22px;
+      padding: 20px 20px 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .about-head {
       display: flex;
@@ -987,14 +958,14 @@
       margin: 0;
       outline: none;
       font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 400;
       letter-spacing: 0.08em;
     }
     .about-en {
-      margin: 4px 0 0;
+      margin: 3px 0 0;
       font-family: var(--font-num);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 500;
       letter-spacing: 0.18em;
       text-transform: uppercase;
@@ -1002,17 +973,17 @@
     }
     .about-lead {
       margin: 0;
-      font-size: 14.5px;
-      line-height: 1.85;
+      font-size: 14px;
+      line-height: 1.8;
     }
     .about-sec {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
     .about-h {
       margin: 0;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--ink-2);
       letter-spacing: 0.04em;
@@ -1023,25 +994,25 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
     .about-steps li {
       display: flex;
-      gap: 10px;
+      gap: 9px;
       align-items: flex-start;
-      font-size: 13.5px;
-      line-height: 1.7;
+      font-size: 13px;
+      line-height: 1.65;
     }
     .about-num {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
       margin-top: 1px;
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--accent-soft);
       color: var(--accent-hover);
       font-family: var(--font-num);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -1060,43 +1031,39 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 8px;
-      border-radius: var(--r-md);
+      padding: 8px 6px;
+      border-radius: 12px;
       background: var(--bg-sub);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
     }
     .about-note {
       margin: 0;
-      font-size: 12px;
-      line-height: 1.7;
+      font-size: 11.5px;
+      line-height: 1.65;
       color: var(--ink-2);
     }
 
     /* =================================================================
-       モバイル最適化（タイトルバー上部固定＋1行マップ操作）
+       モバイル最適化（地図を大きく固定＋コンパクトな1行リスト）
        ================================================================= */
     @media (max-width: 767px) {
+      .stage { --sheet-h: 44dvh; }
+
       .leaflet-control-zoom,
       .leaflet-control-attribution { display: none; }
-
-      .stage[data-snap="peek"] { --sheet-h: 152px; }
-      .stage[data-snap="mid"] { --sheet-h: 46dvh; }
-      .stage[data-snap="tall"] {
-        --sheet-h: min(84dvh, calc(100dvh - max(10px, env(safe-area-inset-top)) - var(--mob-head-h, 64px) - 10px));
-      }
 
       /* タイトルバーを画面上部に固定 */
       .panel-head {
         position: absolute;
-        top: max(10px, env(safe-area-inset-top));
+        top: max(8px, env(safe-area-inset-top));
         left: 10px;
         right: 10px;
         z-index: 515;
-        padding: 11px 12px 10px 16px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.88);
+        padding: 9px 10px 8px 14px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.9);
         -webkit-backdrop-filter: var(--glass-blur);
         backdrop-filter: var(--glass-blur);
         border: 1px solid var(--glass-border);
@@ -1110,136 +1077,88 @@
         -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
         mask-image: linear-gradient(90deg, transparent 0%, transparent 24%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0.94) 64%, #000000 100%);
       }
-      .head-row {
-        align-items: center;
-        gap: 8px;
-      }
-      .brand-row {
-        flex-wrap: nowrap;
-        gap: 6px;
-        min-width: 0;
-      }
+      .head-row { align-items: center; gap: 6px; }
+      .brand-row { flex-wrap: nowrap; gap: 6px; min-width: 0; }
       .brand-title {
-        font-size: 18.5px;
+        font-size: 18px;
         letter-spacing: 0.06em;
         line-height: 1.25;
         white-space: nowrap;
       }
-      .brand-by {
-        font-size: 11px;
-        letter-spacing: 0.04em;
-      }
-      .brand-en {
-        margin: 2px 0 0;
-        font-size: 9.5px;
-        letter-spacing: 0.14em;
-      }
-      .about-btn {
-        width: 38px;
-        height: 38px;
-        margin: 0 -2px 0 0;
-      }
-      .about-btn svg { width: 20px; height: 20px; }
+      .brand-by { font-size: 11px; letter-spacing: 0.04em; }
+      .brand-en { margin: 1px 0 0; font-size: 9px; letter-spacing: 0.14em; }
+      .about-btn { width: 34px; height: 34px; margin: 0; }
+      .about-btn svg { width: 19px; height: 19px; }
 
       /* タイトルバー直下に1行でマップボタンを配置 */
       .map-top-center {
-        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 8px);
+        top: calc(max(8px, env(safe-area-inset-top)) + var(--mob-head-h, 58px) + 7px);
         left: 10px;
         transform: none;
       }
-      .area-btn {
-        height: 38px;
-        padding: 0 12px;
-        font-size: 12px;
-        gap: 5px;
-      }
-      .area-btn svg { width: 14px; height: 14px; }
+      .area-btn { height: 36px; padding: 0 11px; font-size: 12px; gap: 5px; }
+      .area-btn svg { width: 13px; height: 13px; }
 
       .map-top-right {
-        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 8px);
+        top: calc(max(8px, env(safe-area-inset-top)) + var(--mob-head-h, 58px) + 7px);
         right: 10px;
         gap: 6px;
       }
-      .top-btn {
-        height: 38px;
-        padding: 0 12px;
-        font-size: 12px;
-        gap: 5px;
-      }
-      .top-btn svg { width: 14px; height: 14px; }
-      .top-btn .layer-now { max-width: 7.2em; }
+      .top-btn { height: 36px; padding: 0 11px; font-size: 12px; gap: 5px; }
+      .top-btn svg { width: 13px; height: 13px; }
+      .top-btn .layer-now { max-width: 7em; }
       .top-btn .hide-sm { display: none; }
       .top-btn.hide-sm { display: none; }
-      #shareBtn {
-        width: 38px;
-        padding: 0;
-        justify-content: center;
-      }
+      #shareBtn { width: 36px; padding: 0; justify-content: center; }
 
       .layer-popover {
-        top: calc(max(10px, env(safe-area-inset-top)) + var(--mob-head-h, 64px) + 54px);
+        top: calc(max(8px, env(safe-area-inset-top)) + var(--mob-head-h, 58px) + 49px);
         right: 10px;
         width: calc(100vw - 20px);
-        max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - var(--mob-head-h, 64px) - 68px - env(safe-area-inset-bottom));
+        max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - var(--mob-head-h, 58px) - 62px - env(safe-area-inset-bottom));
         z-index: 520;
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.97);
       }
 
       .fab-gps {
         display: inline-flex;
-        bottom: calc(var(--sheet-h, 46dvh) + 12px);
-        transition: bottom 0.25s ease, opacity 0.2s ease;
-      }
-      .stage[data-snap="tall"] .fab-gps {
-        opacity: 0;
-        pointer-events: none;
+        bottom: calc(var(--sheet-h) + 10px);
       }
 
+      /* 固定2分割（下44%がリスト、上56%が常に大きな地図） */
       .panel {
         top: auto;
         left: 0;
         right: 0;
         bottom: 0;
         width: 100%;
-        height: var(--sheet-h, 46dvh);
-        border-radius: var(--r-xl) var(--r-xl) 0 0;
+        height: var(--sheet-h);
+        border-radius: 22px 22px 0 0;
         border-bottom: none;
         border-left: none;
         border-right: none;
         padding-bottom: env(safe-area-inset-bottom);
-        transition: height 0.25s ease;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
+        overflow: hidden;
       }
-      /* スマホではシート全体をスクロールし、一覧の表示面積を確保 */
-      .panel > * { flex-shrink: 0; }
-      .list { flex: none; overflow: visible; min-height: auto; }
-      .sheet-handle {
-        display: flex;
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        background: rgba(255, 255, 255, 0.94);
-        border-radius: var(--r-xl) var(--r-xl) 0 0;
-      }
-
-      .panel-controls { padding: 8px 18px 10px; gap: 8px; }
-      .btn-gps { height: 44px; font-size: 14px; }
-      .panel-filters { padding: 2px 18px 10px; }
+      .panel-controls { padding: 10px 14px 6px; gap: 6px; }
+      .btn-gps { display: none; }
+      .radius-label { font-size: 11.5px; }
+      .panel-filters { padding: 2px 14px 6px; }
+      .filters-head { display: none; }
       .chip-list {
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        margin: 0 -18px;
-        padding: 0 18px;
       }
       .chip-list::-webkit-scrollbar { display: none; }
-      .list-meta { margin: 0 10px; }
-      .list { padding: 4px 10px 12px; }
-      .entry { padding: 13px 14px; }
-      .panel-foot { padding: 8px 18px 10px; font-size: 10px; }
+      .chip { height: 28px; padding: 0 9px; font-size: 11.5px; }
+      .list-meta { margin: 0 12px; padding: 5px 2px; font-size: 11px; }
+      .list { padding: 0 10px 6px; }
+      .entry { padding: 8px 6px; }
+      .entry-title { font-size: 13.5px; }
+      .panel-foot { padding: 6px 14px 7px; font-size: 9.5px; line-height: 1.4; }
+      .foot-detail { display: none; }
       .foot-gsi { display: inline; }
     }
     @media (min-width: 768px) {
@@ -1248,12 +1167,11 @@
     @media (prefers-reduced-motion: reduce) {
       .area-btn.is-loading svg,
       .status-wrap.is-loading .status-dot { animation: none; }
-      .panel, .fab-gps { transition: none; }
     }
   </style>
 </head>
 <body>
-  <div id="stage" class="stage" data-snap="mid">
+  <div id="stage" class="stage">
     <div id="map" role="application" aria-label="旧建築アーカイブマップ"></div>
 
     <!-- 中央上：このエリアを検索 -->
@@ -1287,23 +1205,23 @@
       <a class="top-btn glass hide-sm" href="https://x.com/alterbau" target="_blank" rel="noopener noreferrer">@alterbau</a>
     </div>
 
-    <!-- 地図切替パネル（1枚ずつ表示） -->
+    <!-- 地図切替パネル（1画面に収まるコンパクト版） -->
     <div id="layerPopover" class="layer-popover glass-strong" hidden role="dialog" aria-labelledby="layerTitle">
       <div class="lp-head">
         <div>
           <h2 id="layerTitle" class="lp-title">地図を切り替える</h2>
-          <p class="lp-sub">選んだ1枚だけを表示します</p>
+          <p class="lp-sub">選んだ1枚を表示</p>
         </div>
         <button id="layerCloseBtn" class="lp-close" type="button" aria-label="閉じる">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
       </div>
 
-      <div id="layerGroups" class="lp-groups" style="display: flex; flex-direction: column; gap: 16px"></div>
+      <div id="layerGroups" class="lp-groups"></div>
 
       <div class="lp-note">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.2"/></svg>
-        <span>出典：国土地理院タイル。年代別航空写真（1936年頃〜1990年）は地域によって未撮影の範囲があります。</span>
+        <span>出典：国土地理院タイル。年代別写真は地域により未撮影の範囲があります。</span>
       </div>
     </div>
 
@@ -1315,28 +1233,18 @@
       </svg>
     </button>
 
-    <!-- 左パネル / モバイル・ボトムシート -->
-    <aside id="panel" class="panel glass-strong" data-snap="mid" aria-label="旧建築インデックス">
-      <button id="sheetHandle" class="sheet-handle" type="button" aria-label="一覧の高さを切り替え">
-        <span class="sheet-bar" aria-hidden="true"></span>
-      </button>
-
+    <!-- 左パネル / モバイル固定下パネル -->
+    <aside id="panel" class="panel glass-strong" aria-label="旧建築インデックス">
       <header id="panelHead" class="panel-head">
         <!-- タイトルバック：街並みの単線立面図（実線＝現存／破線＝現存しない） -->
         <svg class="head-skyline" viewBox="0 0 560 80" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#2b3340" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <!-- ベースライン -->
           <line vector-effect="non-scaling-stroke" x1="0" y1="79.2" x2="560" y2="79.2"/>
-
-          <!-- 実線の建物群（町家・看板建築・昭和集合住宅・近代建築・工場） -->
           <g>
-            <!-- 左端：のこぎり屋根の工場・倉庫（フェード領域） -->
             <path vector-effect="non-scaling-stroke" d="M104 79.2V62L118 54V62L132 54V62L146 54V79.2"/>
             <line vector-effect="non-scaling-stroke" x1="104" y1="67" x2="146" y2="67"/>
             <rect vector-effect="non-scaling-stroke" x="109" y="70" width="7" height="9.2"/>
             <rect vector-effect="non-scaling-stroke" x="122" y="70" width="6" height="5"/>
             <rect vector-effect="non-scaling-stroke" x="133" y="70" width="6" height="5"/>
-
-            <!-- 近代建築・洋館風（アーチ窓とペディメント） -->
             <rect vector-effect="non-scaling-stroke" x="196" y="49" width="44" height="30.2"/>
             <line vector-effect="non-scaling-stroke" x1="194" y1="49" x2="242" y2="49"/>
             <line vector-effect="non-scaling-stroke" x1="196" y1="51.5" x2="240" y2="51.5"/>
@@ -1349,12 +1257,8 @@
             <rect vector-effect="non-scaling-stroke" x="201" y="68" width="5" height="6"/>
             <path vector-effect="non-scaling-stroke" d="M213.5 79.2V71a4.5 4.5 0 0 1 9 0v8.2"/>
             <rect vector-effect="non-scaling-stroke" x="230" y="68" width="5" height="6"/>
-
-            <!-- 街路樹 -->
             <circle vector-effect="non-scaling-stroke" cx="248" cy="70" r="3.8"/>
             <line vector-effect="non-scaling-stroke" x1="248" y1="73.8" x2="248" y2="79.2"/>
-
-            <!-- 切妻の2階建て民家 -->
             <polygon vector-effect="non-scaling-stroke" points="254,61 270,51 286,61"/>
             <rect vector-effect="non-scaling-stroke" x="256" y="61" width="28" height="18.2"/>
             <rect vector-effect="non-scaling-stroke" x="261" y="63.5" width="6" height="5"/>
@@ -1362,12 +1266,8 @@
             <line vector-effect="non-scaling-stroke" x1="255" y1="70.5" x2="285" y2="70.5"/>
             <rect vector-effect="non-scaling-stroke" x="262" y="72" width="8" height="7.2"/>
             <rect vector-effect="non-scaling-stroke" x="274" y="72.5" width="5" height="4.5"/>
-
-            <!-- 街路樹 -->
             <circle vector-effect="non-scaling-stroke" cx="340" cy="69" r="4.3"/>
             <line vector-effect="non-scaling-stroke" x1="340" y1="73.3" x2="340" y2="79.2"/>
-
-            <!-- 2階建て日本家屋・町家 -->
             <polygon vector-effect="non-scaling-stroke" points="346,60 354,52 382,52 390,60"/>
             <line vector-effect="non-scaling-stroke" x1="354" y1="54.5" x2="382" y2="54.5"/>
             <line vector-effect="non-scaling-stroke" x1="350" y1="57.2" x2="386" y2="57.2"/>
@@ -1383,13 +1283,9 @@
             <line vector-effect="non-scaling-stroke" x1="362.6" y1="71.5" x2="362.6" y2="79.2"/>
             <rect vector-effect="non-scaling-stroke" x="371" y="71.5" width="10" height="7.7"/>
             <line vector-effect="non-scaling-stroke" x1="376" y1="71.5" x2="376" y2="79.2"/>
-
-            <!-- 電柱 -->
             <line vector-effect="non-scaling-stroke" x1="395" y1="79.2" x2="395" y2="46"/>
             <line vector-effect="non-scaling-stroke" x1="391.5" y1="50" x2="398.5" y2="50"/>
             <line vector-effect="non-scaling-stroke" x1="392.5" y1="53.5" x2="397.5" y2="53.5"/>
-
-            <!-- レトロ看板建築・RC雑居ビル -->
             <path vector-effect="non-scaling-stroke" d="M401 46V43H410V41H426V43H435V46"/>
             <rect vector-effect="non-scaling-stroke" x="423" y="37" width="7" height="6"/>
             <rect vector-effect="non-scaling-stroke" x="402" y="46" width="32" height="33.2"/>
@@ -1403,12 +1299,8 @@
             <rect vector-effect="non-scaling-stroke" x="405" y="70.2" width="17" height="9"/>
             <line vector-effect="non-scaling-stroke" x1="413.5" y1="70.2" x2="413.5" y2="79.2"/>
             <rect vector-effect="non-scaling-stroke" x="425" y="70.2" width="6" height="9"/>
-
-            <!-- 街路樹 -->
             <ellipse vector-effect="non-scaling-stroke" cx="440" cy="68" rx="3.8" ry="4.6"/>
             <line vector-effect="non-scaling-stroke" x1="440" y1="72.6" x2="440" y2="79.2"/>
-
-            <!-- 昭和の中層集合住宅・RC団地ビル -->
             <rect vector-effect="non-scaling-stroke" x="452" y="28" width="7" height="7"/>
             <line vector-effect="non-scaling-stroke" x1="453.5" y1="35" x2="453.5" y2="38"/>
             <line vector-effect="non-scaling-stroke" x1="457.5" y1="35" x2="457.5" y2="38"/>
@@ -1416,12 +1308,10 @@
             <line vector-effect="non-scaling-stroke" x1="445" y1="38" x2="486" y2="38"/>
             <rect vector-effect="non-scaling-stroke" x="446" y="38" width="39" height="41.2"/>
             <line vector-effect="non-scaling-stroke" x1="446" y1="41" x2="485" y2="41"/>
-            <!-- バルコニー水平線 -->
             <line vector-effect="non-scaling-stroke" x1="446" y1="48" x2="485" y2="48"/>
             <line vector-effect="non-scaling-stroke" x1="446" y1="57" x2="485" y2="57"/>
             <line vector-effect="non-scaling-stroke" x1="446" y1="66" x2="485" y2="66"/>
             <line vector-effect="non-scaling-stroke" x1="446" y1="73" x2="485" y2="73"/>
-            <!-- 窓列 -->
             <rect vector-effect="non-scaling-stroke" x="450" y="42.5" width="6" height="4"/>
             <rect vector-effect="non-scaling-stroke" x="459" y="42.5" width="6" height="4"/>
             <rect vector-effect="non-scaling-stroke" x="468" y="42.5" width="6" height="4"/>
@@ -1437,13 +1327,9 @@
             <rect vector-effect="non-scaling-stroke" x="450" y="68" width="6" height="3.5"/>
             <rect vector-effect="non-scaling-stroke" x="461" y="72.5" width="9" height="6.7"/>
             <rect vector-effect="non-scaling-stroke" x="475" y="68" width="6" height="3.5"/>
-
-            <!-- 電柱 -->
             <line vector-effect="non-scaling-stroke" x1="493" y1="79.2" x2="493" y2="44"/>
             <line vector-effect="non-scaling-stroke" x1="489.5" y1="48" x2="496.5" y2="48"/>
             <line vector-effect="non-scaling-stroke" x1="490.5" y1="51.5" x2="495.5" y2="51.5"/>
-
-            <!-- 右端：小ビル・商店 -->
             <rect vector-effect="non-scaling-stroke" x="536" y="41" width="8" height="4"/>
             <rect vector-effect="non-scaling-stroke" x="532" y="45" width="24" height="34.2"/>
             <line vector-effect="non-scaling-stroke" x1="532" y1="48" x2="556" y2="48"/>
@@ -1457,17 +1343,12 @@
             <rect vector-effect="non-scaling-stroke" x="536" y="71" width="14" height="8.2"/>
             <line vector-effect="non-scaling-stroke" x1="543" y1="71" x2="543" y2="79.2"/>
           </g>
-
-          <!-- 破線の建物群（現存しない記憶のシルエット） -->
           <g stroke-dasharray="2.4 2.1" opacity="0.78">
-            <!-- 左寄り：破線の町家・商店 -->
             <polygon vector-effect="non-scaling-stroke" points="152,61 159,54 179,54 186,61"/>
             <rect vector-effect="non-scaling-stroke" x="154" y="61" width="30" height="18.2"/>
             <rect vector-effect="non-scaling-stroke" x="159" y="64" width="6" height="5"/>
             <rect vector-effect="non-scaling-stroke" x="172" y="64" width="6" height="5"/>
             <rect vector-effect="non-scaling-stroke" x="163" y="72" width="11" height="7.2"/>
-
-            <!-- 中央：破線の3階建て昭和アパート -->
             <rect vector-effect="non-scaling-stroke" x="320" y="42" width="8" height="6"/>
             <rect vector-effect="non-scaling-stroke" x="292" y="48" width="40" height="31.2"/>
             <line vector-effect="non-scaling-stroke" x1="292" y1="58" x2="332" y2="58"/>
@@ -1481,8 +1362,6 @@
             <rect vector-effect="non-scaling-stroke" x="314" y="61" width="5" height="4.5"/>
             <rect vector-effect="non-scaling-stroke" x="323" y="61" width="5" height="4.5"/>
             <rect vector-effect="non-scaling-stroke" x="313" y="70.5" width="6" height="8.7"/>
-
-            <!-- 右寄り：破線の切妻民家 -->
             <polygon vector-effect="non-scaling-stroke" points="499,61 513,52 527,61"/>
             <rect vector-effect="non-scaling-stroke" x="501" y="61" width="24" height="18.2"/>
             <rect vector-effect="non-scaling-stroke" x="505" y="64" width="6" height="5"/>
@@ -1547,7 +1426,7 @@
       </div>
 
       <footer class="panel-foot">
-        位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。
+        <span class="foot-detail">位置はおおよその目安です。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。</span>
         <span class="foot-gsi">出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span>
         <span class="copy">© 日刊旧建築（@alterbau）</span>
       </footer>
@@ -1608,23 +1487,23 @@
       const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>';
       const LAYER_STORAGE_KEY = 'alterbau-map-layer';
 
-      // 地図カタログ（重ねずに1枚ずつ表示）
+      // 地図カタログ（コンパクト表記）
       const LAYER_GROUPS = [
         { id: 'map',     title: '地図' },
         { id: 'photo',   title: '航空写真（年代別）' },
         { id: 'terrain', title: '地形' },
       ];
       const MAP_LAYERS = [
-        { id: 'std',           group: 'map',     name: '標準地図',     sub: '道路・建物・駅名', short: '標準地図',       url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'pale',          group: 'map',     name: '淡色地図',     sub: 'ピンが見やすい',   short: '淡色地図',       url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'seamlessphoto', group: 'photo',   name: '最新',         sub: '現在の航空写真',   short: '航空写真 最新',  url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', maxZoom: 18 },
-        { id: 'ort_1988',      group: 'photo',   name: '平成初め',     sub: '1988–90年頃',      short: '1988–90年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo4/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1979',      group: 'photo',   name: '昭和50年代',   sub: '1979–83年頃',      short: '1979–83年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo3/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1974',      group: 'photo',   name: '昭和40年代末', sub: '1974–78年頃',      short: '1974–78年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo2/{z}/{x}/{y}.jpg', maxZoom: 17 },
-        { id: 'ort_1961',      group: 'photo',   name: '高度成長期',   sub: '1961–69年',        short: '1961–69年',      url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png', maxZoom: 17 },
-        { id: 'ort_1945',      group: 'photo',   name: '戦後直後',     sub: '1945–50年',        short: '1945–50年',      url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_USA10/{z}/{x}/{y}.png', maxZoom: 17 },
-        { id: 'ort_1936',      group: 'photo',   name: '昭和戦前',     sub: '1936年頃',         short: '1936年頃',       url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_riku10/{z}/{x}/{y}.png', maxZoom: 18 },
-        { id: 'relief',        group: 'terrain', name: '色別標高図',   sub: '土地の高さ',       short: '色別標高図',     url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
+        { id: 'std',           group: 'map',     name: '標準地図',     sub: '道路・駅名',   short: '標準地図',       url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', maxZoom: 18 },
+        { id: 'pale',          group: 'map',     name: '淡色地図',     sub: '淡い表示',     short: '淡色地図',       url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxZoom: 18 },
+        { id: 'seamlessphoto', group: 'photo',   name: '最新',         sub: '現在の写真',   short: '航空写真 最新',  url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', maxZoom: 18 },
+        { id: 'ort_1988',      group: 'photo',   name: '平成初め',     sub: '1988–90年',    short: '1988–90年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo4/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1979',      group: 'photo',   name: '昭和50年代',   sub: '1979–83年',    short: '1979–83年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo3/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1974',      group: 'photo',   name: '昭和40年代末', sub: '1974–78年',    short: '1974–78年頃',    url: 'https://cyberjapandata.gsi.go.jp/xyz/gazo2/{z}/{x}/{y}.jpg', maxZoom: 17 },
+        { id: 'ort_1961',      group: 'photo',   name: '高度成長期',   sub: '1961–69年',    short: '1961–69年',      url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png', maxZoom: 17 },
+        { id: 'ort_1945',      group: 'photo',   name: '戦後直後',     sub: '1945–50年',    short: '1945–50年',      url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_USA10/{z}/{x}/{y}.png', maxZoom: 17 },
+        { id: 'ort_1936',      group: 'photo',   name: '昭和戦前',     sub: '1936年頃',     short: '1936年頃',       url: 'https://cyberjapandata.gsi.go.jp/xyz/ort_riku10/{z}/{x}/{y}.png', maxZoom: 18 },
+        { id: 'relief',        group: 'terrain', name: '色別標高図',   sub: '土地の高さ',   short: '色別標高図',     url: 'https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png', maxZoom: 15 },
       ];
 
       // 「印」3区分（塗り丸／白抜きリング／グレー丸）
@@ -1650,7 +1529,6 @@
       const stageEl = document.getElementById('stage');
       const panelEl = document.getElementById('panel');
       const panelHeadEl = document.getElementById('panelHead');
-      const sheetHandle = document.getElementById('sheetHandle');
       const gpsBtn = document.getElementById('gpsBtn');
       const fabGpsBtn = document.getElementById('fabGpsBtn');
       const searchAreaBtn = document.getElementById('searchAreaBtn');
@@ -1689,7 +1567,7 @@
           updateMobHeadHeight();
         } else {
           if (panelHeadEl.parentElement !== panelEl) {
-            sheetHandle.insertAdjacentElement('afterend', panelHeadEl);
+            panelEl.insertBefore(panelHeadEl, panelEl.firstChild);
           }
           stageEl.style.removeProperty('--mob-head-h');
         }
@@ -1794,8 +1672,8 @@
 
       function formatDist(m) {
         if (!Number.isFinite(m)) return '';
-        if (m < 1000) return Math.round(m) + ' m';
-        return (m / 1000).toFixed(1) + ' km';
+        if (m < 1000) return Math.round(m) + 'm';
+        return (m / 1000).toFixed(1) + 'km';
       }
 
       function formatRadius(m) {
@@ -1846,9 +1724,8 @@
           return { x: occupiedLeft / 2, y: 0 };
         }
         const headRect = panelHeadEl.getBoundingClientRect();
-        const occupiedTop = Math.max(0, Math.min(size.y * 0.35, headRect.bottom + 46));
-        const targetSheetH = stageEl.dataset.snap === 'peek' ? 152 : (window.innerHeight - rect.top);
-        const occupiedBottom = Math.max(0, Math.min(size.y * 0.72, targetSheetH));
+        const occupiedTop = Math.max(0, Math.min(size.y * 0.3, headRect.bottom + 44));
+        const occupiedBottom = Math.max(0, Math.min(size.y * 0.6, window.innerHeight - rect.top));
         return { x: 0, y: (occupiedTop - occupiedBottom) / 2 };
       }
 
@@ -1878,17 +1755,6 @@
           btn.setAttribute('aria-pressed', String(active));
         });
       }
-
-      function setSheetSnap(snap) {
-        if (!mobileMql.matches) return;
-        stageEl.dataset.snap = snap;
-        panelEl.dataset.snap = snap;
-      }
-
-      sheetHandle.addEventListener('click', () => {
-        const cur = stageEl.dataset.snap || 'mid';
-        setSheetSnap(cur === 'mid' ? 'tall' : cur === 'tall' ? 'peek' : 'mid');
-      });
 
       function renderFilters() {
         const counts = {};
@@ -1946,7 +1812,6 @@
         const m = markersByIdx.get(idx);
         if (!it || !m) return;
         setActiveEntry(idx, false);
-        if (mobileMql.matches) setSheetSnap('peek');
         setViewToVisible(it.lat, it.lng, Math.max(map.getZoom(), 15));
         setTimeout(() => { m.openPopup(); }, 180);
       }
@@ -1964,7 +1829,6 @@
       function drawSearchArea(lat, lng, radiusM) {
         searchAreaGroup.clearLayers();
 
-        // 下地：白フチ（地図の線や航空写真の上で輪郭を浮かせる）
         L.circle([lat, lng], {
           radius: radiusM,
           color: '#ffffff',
@@ -1974,13 +1838,12 @@
           interactive: false,
         }).addTo(searchAreaGroup);
 
-        // 本体：濃い青で太く、破線も長めに
         L.circle([lat, lng], {
           radius: radiusM,
           color: '#1f5bd8',
           weight: 3,
           opacity: 0.92,
-          dashArray: '10 6', // 実線にしたい場合はこの行を削除
+          dashArray: '10 6',
           fillColor: '#2f6fed',
           fillOpacity: 0.06,
           interactive: false,
@@ -2006,20 +1869,16 @@
         }).addTo(searchAreaGroup);
       }
 
-      // 案内カード：取得結果をひとことで要約
+      // 最寄り1件のコンパクト案内バー
       function renderGuide(filtered) {
         const nearest = filtered[0];
         const meta = STATUS_META[nearest.stKey];
         const card = document.createElement('div');
         card.className = 'guide';
         card.innerHTML =
-          '<span class="guide-icon" aria-hidden="true">' +
-            '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l1.6 3.6 3.9.4-2.9 2.6.8 3.9L8 10l-3.4 2 .8-3.9L2.5 5.5l3.9-.4z"/></svg>' +
-          '</span>' +
-          '<p class="guide-text">この周辺に <strong>' + filtered.length + '件</strong>。いちばん近いのは ' +
-            '<button type="button" class="guide-link">' + escapeHtml(nearest.it.name) + '</button>' +
-            '（' + escapeHtml(meta.label) + '・約' + escapeHtml(formatDist(nearest.it.dist_m)) + '）です。' +
-          '</p>';
+          '<p class="guide-text">最寄り：<button type="button" class="guide-link">' +
+            escapeHtml(nearest.it.name) +
+          '</button>（' + escapeHtml(meta.label) + '・' + escapeHtml(formatDist(nearest.it.dist_m)) + '）</p>';
         card.querySelector('.guide-link').addEventListener('click', () => focusItem(nearest.idx));
         listEl.appendChild(card);
       }
@@ -2081,25 +1940,18 @@
           });
           markersByIdx.set(idx, marker);
 
+          // 1行コンパクトリスト
           const row = document.createElement('article');
           row.className = 'entry' + (selectedIdx === idx ? ' is-active' : '');
           row.dataset.idx = String(idx);
           row.innerHTML =
-            '<div class="entry-top">' +
-              '<span class="entry-no">' + padNo(displayPos + 1) + '</span>' +
-              '<h2 class="entry-title">' + escapeHtml(it.name) + '</h2>' +
-              '<span class="entry-dist">' + escapeHtml(distStr) + '</span>' +
-            '</div>' +
-            '<div class="entry-bottom">' +
-              '<span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '">' +
-                '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
-                escapeHtml(meta.label) +
-              '</span>' +
-              '<span class="entry-links">' +
-                (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer">記録 ↗</a>' : '') +
-                '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer">地図 ↗</a>' +
-              '</span>' +
-            '</div>';
+            '<span class="entry-no">' + padNo(displayPos + 1) + '</span>' +
+            '<span class="entry-sym" title="' + escapeHtml(meta.label) + '">' +
+              '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '" aria-hidden="true"></span>' +
+            '</span>' +
+            '<h2 class="entry-title">' + escapeHtml(it.name) + '</h2>' +
+            '<span class="entry-dist">' + escapeHtml(distStr) + '</span>' +
+            (postUrl ? '<a class="entry-link" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(it.name) + 'の記録を開く">記録↗</a>' : '');
 
           row.addEventListener('mouseenter', () => {
             const m = markersByIdx.get(idx);
@@ -2183,7 +2035,6 @@
           (pos) => {
             gpsBtn.disabled = false;
             fabGpsBtn.disabled = false;
-            if (mobileMql.matches) setSheetSnap('mid');
             fetchNearby(pos.coords.latitude, pos.coords.longitude, currentRadius, true);
           },
           (err) => {
