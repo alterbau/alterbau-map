@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#f3f5f8" />
+  <g transform="translate(256 256) scale(0.68) translate(-256 -256)">
+    
+    <g fill="none" stroke="#14161f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M68 92 L106 74 L144 92 L182 74 V152 L144 170 L106 152 L68 170 Z" />
+      <line x1="106" y1="74" x2="106" y2="152" />
+      <line x1="144" y1="92" x2="144" y2="170" />
+    </g>
+
+    
+    <g fill="none" stroke="#14161f" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="115" y1="351" x2="297" y2="212" />
+      <circle cx="234" cy="323" r="50" />
+      <path d="M310 134 L335 80 L446 227 L380 227" />
+      <polygon points="297,212 298,117 399,246" fill="#f3f5f8" />
+    </g>
+
+    
+    <circle cx="400" cy="400" r="44" fill="#339980" />
+  </g>
+</svg>
