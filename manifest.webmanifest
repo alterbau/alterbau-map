@@ -1,0 +1,32 @@
+{
+  "name": "日刊旧建築の地図",
+  "short_name": "旧建築地図",
+  "description": "「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるアーカイブマップ。",
+  "lang": "ja",
+  "start_url": "/alterbau-map/",
+  "scope": "/alterbau-map/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#f3f5f8",
+  "icons": [
+    {
+      "src": "/alterbau-map/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/alterbau-map/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/alterbau-map/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
