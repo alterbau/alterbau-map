@@ -6,6 +6,14 @@
   <title>日刊旧建築の地図</title>
   <meta name="description" content="「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるアーカイブマップ。網羅的な一覧ではなく、現存・現存しない・不明の別とともに扱った記録の所在を示しています。年代別航空写真・標高図に切り替えて閲覧できます。">
   <meta name="theme-color" content="#f3f5f8">
+  <link rel="manifest" href="/alterbau-map/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/alterbau-map/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/alterbau-map/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/alterbau-map/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="旧建築地図">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+JP:wght@400&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -999,6 +1007,24 @@
       color: #ffffff;
     }
     .pop-links a:hover { filter: brightness(0.96); }
+    .pop-report {
+      margin-top: 9px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(20, 22, 31, 0.08);
+      text-align: right;
+    }
+    .pop-report a {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      text-decoration: none;
+      padding: 2px 0;
+    }
+    .pop-report a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
 
     /* この地図について（ダイアログ） */
     .about {
@@ -1570,6 +1596,13 @@
 
       const API_BASE = 'https://alterbau-map-api.alterbau-g.workers.dev';
       const SHARE_BASE_URL = 'https://alterbau.github.io/alterbau-map/';
+      const REPORT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeG0EnLGNnxJpPOMXbN_L9ut-sAuu6M8VZKoOi2O19yxeHwTQ/viewform';
+      const REPORT_FORM_FIELDS = {
+        name:   'entry.2030129273', // 建物名
+        coord:  'entry.15734083',   // 現在の登録座標
+        status: 'entry.1404928827', // 現在の印区分
+        url:    'entry.1925760366', // 投稿URL
+      };
       const INITIAL_LAT = 35.6812;
       const INITIAL_LNG = 139.7671;
       const MAX_RESULTS = 25;
@@ -1933,6 +1966,33 @@
         }
       }
 
+      function buildReportUrl(it, stLabel, postUrl) {
+        if (!REPORT_FORM_URL) return '';
+        try {
+          const u = new URL(REPORT_FORM_URL);
+          u.searchParams.set('usp', 'pp_url');
+          if (REPORT_FORM_FIELDS.name) {
+            u.searchParams.set(REPORT_FORM_FIELDS.name, String(it.name || ''));
+          }
+          if (REPORT_FORM_FIELDS.coord && it.lat != null && it.lng != null) {
+            const lat = Number(it.lat);
+            const lng = Number(it.lng);
+            if (Number.isFinite(lat) && Number.isFinite(lng)) {
+              u.searchParams.set(REPORT_FORM_FIELDS.coord, lat.toFixed(6) + ', ' + lng.toFixed(6));
+            }
+          }
+          if (REPORT_FORM_FIELDS.status) {
+            u.searchParams.set(REPORT_FORM_FIELDS.status, String(stLabel || ''));
+          }
+          if (REPORT_FORM_FIELDS.url && postUrl) {
+            u.searchParams.set(REPORT_FORM_FIELDS.url, postUrl);
+          }
+          return u.href;
+        } catch {
+          return '';
+        }
+      }
+
       function escapeHtml(str) {
         return String(str == null ? '' : str)
           .replace(/&/g, '&amp;')
@@ -2176,6 +2236,7 @@
           const postUrl = safePostUrl(it.url);
           const gmapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
             encodeURIComponent(it.lat + ',' + it.lng);
+          const reportUrl = buildReportUrl(it, meta.label, postUrl);
           const distStr = formatDist(it.dist_m);
 
           const marker = L.marker([it.lat, it.lng], {
@@ -2196,7 +2257,8 @@
             '<div class="pop-links">' +
               (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer"><span>@alterbau の記録を開く</span><span aria-hidden="true">↗</span></a>' : '') +
               '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer"><span>Googleマップで見る</span><span aria-hidden="true">↗</span></a>' +
-            '</div>';
+            '</div>' +
+            (reportUrl ? '<div class="pop-report"><a href="' + escapeHtml(reportUrl) + '" target="_blank" rel="noopener noreferrer">情報の修正を知らせる</a></div>' : '');
 
           marker.bindPopup(popHtml, { maxWidth: 280, minWidth: 210 });
           marker.on('click', () => {
