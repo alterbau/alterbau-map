@@ -1355,6 +1355,9 @@
       .cmp-tag { font-size: 11px; padding: 3px 8px; }
       /* 検索窓は虫めがねを押したときだけ、ボタンの列に重ねて開く */
       .place:not(.is-open) { display: none; }
+      /* 見比べている間は、現在地ボタンを左端へよける */
+      .is-comparing .fab-gps { right: auto; left: 10px; }
+      .is-comparing .layer-hint { bottom: calc(var(--sheet-h) + 62px); }
       .place-open { display: inline-flex; pointer-events: auto; width: 36px; padding: 0; justify-content: center; }
       .map-top-center { display: flex; gap: 6px; }
       .area-btn svg, #layerToggleBtn svg, #cmpBtn svg { display: none; }
@@ -1494,7 +1497,7 @@
     }
     @media (max-width: 350px) {
       .map-top-center, .map-top-right { gap: 4px; }
-      .area-btn, .top-btn:not(.place-open):not(#shareBtn) { padding: 0 8px; font-size: 11.5px; }
+      .area-btn, .top-btn:not(.place-open):not(#shareBtn) { padding: 0 7px; font-size: 11px; }
       .place-open, #shareBtn { width: 34px; }
       .lp-opt--row { flex-direction: column; gap: 0; }
     }
@@ -1546,7 +1549,7 @@
           <rect x="3" y="5" width="18" height="14" rx="2"/>
           <path d="M12 2v20"/>
         </svg>
-        <span>今昔</span>
+        <span>昔と今</span>
       </button>
       <button id="shareBtn" class="top-btn glass" type="button" aria-label="Xで共有">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1829,7 +1832,7 @@
         <ol class="about-steps">
           <li><span class="about-num">1</span><span>地名・駅名・住所を入れるか、「現在地から探す」、または地図を動かして「このエリアを検索」。取り上げた建物から、近い順に最大25件を表示します。</span></li>
           <li><span class="about-num">2</span><span>建物を選ぶと、@alterbau の記録やGoogleマップを開けます。</span></li>
-          <li><span class="about-num">3</span><span>「今昔」を押すと、上に昔、下に今の航空写真が並びます。つまみを上下に動かして見比べられます。年代は、右上の地図ボタンで選べます。</span></li>
+          <li><span class="about-num">3</span><span>「昔と今」を押すと、上に昔、下に今の航空写真が並びます。つまみを上下に動かして見比べられます。年代は、右上の地図ボタンで選べます。</span></li>
         </ol>
       </section>
 
@@ -2187,7 +2190,7 @@
       function compareBounds() {
         const top = topRightEl ? topRightEl.getBoundingClientRect().bottom : 52;
         const bottom = mobileMql.matches ? panelEl.getBoundingClientRect().top : map.getSize().y;
-        return { min: top + 32, max: bottom - 32 };
+        return { min: top + 32, max: bottom - (mobileMql.matches ? 32 : 60) };
       }
 
       function placeCompare() {
@@ -2198,10 +2201,10 @@
         if (compareY === null) compareY = size.y / 2 + off.y;
         compareY = Math.max(b.min, Math.min(b.max, compareY));
         cmpBar.style.top = compareY + 'px';
-        // つまみは見えている地図の左寄りに置き、中央の建物や右下のボタンに重ねない
-        const knobX = mobileMql.matches ? 44 : panelEl.getBoundingClientRect().right + 64;
+        // つまみは右手の親指が届く右端に置く（パソコンでは拡大・縮小ボタンの左）
+        const knobX = size.x - (mobileMql.matches ? 34 : 88);
         cmpKnob.style.left = knobX + 'px';
-        cmpBar.querySelectorAll('.cmp-tag').forEach((t) => { t.style.left = (knobX + 30) + 'px'; });
+        cmpBar.querySelectorAll('.cmp-tag').forEach((t) => { t.style.right = (size.x - knobX + 30) + 'px'; });
         const pct = Math.round(((compareY - b.min) / Math.max(1, b.max - b.min)) * 100);
         cmpKnob.setAttribute('aria-valuenow', String(pct));
         cmpKnob.setAttribute('aria-valuetext', '昔の写真が上から' + pct + '%');
@@ -2223,6 +2226,7 @@
             attribution: GSI_ATTR,
           }).addTo(map);
           cmpEl.hidden = false;
+          document.body.classList.add('is-comparing');
           cmpBtn.setAttribute('aria-pressed', 'true');
           if (layerBeforeCompare) setMapLayer(COMPARE_DEFAULT_LAYER, { persist: false, syncUrl: false });
         }
@@ -2239,6 +2243,7 @@
         map.removeLayer(compareLayer);
         compareLayer = null;
         cmpEl.hidden = true;
+        document.body.classList.remove('is-comparing');
         cmpBtn.setAttribute('aria-pressed', 'false');
       }
 
@@ -2659,7 +2664,7 @@
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>' +
                 others.map((o) => '<li><a href="' + escapeHtml(o.url) + '" target="_blank" rel="noopener noreferrer"><span>' + o.label + 'の投稿</span><span aria-hidden="true">↗</span></a></li>').join('') +
                 '</ul></details>' : '') +
-              '<button type="button" data-compare="' + idx + '"><span>この場所の今昔を見比べる</span></button>' +
+              '<button type="button" data-compare="' + idx + '"><span>この場所の昔と今を見比べる</span></button>' +
               '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer"><span>Googleマップで見る</span><span aria-hidden="true">↗</span></a>' +
             '</div>' +
             (reportUrl ? '<div class="pop-report"><a href="' + escapeHtml(reportUrl) + '" target="_blank" rel="noopener noreferrer">情報の修正を知らせる</a></div>' : '');
