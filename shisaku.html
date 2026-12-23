@@ -899,21 +899,20 @@
       left: 50%;
       top: 50%;
       box-sizing: border-box;
-      width: 40px;
-      height: 40px;
-      margin: -20px 0 0 -20px;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
       border-radius: 50%;
-      border: 2px solid var(--pin-color);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+      border: 4px solid var(--pin-color);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75);
       pointer-events: none;
       opacity: 0;
-      animation: ab-ripple var(--ripple-dur, 4.5s) ease-out var(--ripple-delay, 0s) infinite;
+      animation: ab-ripple 2.4s linear infinite;
     }
     .ab-pin { position: relative; }
     @keyframes ab-ripple {
-      0% { opacity: 0; transform: scale(0.42); }
-      8% { opacity: 0.95; }
-      65%, 100% { opacity: 0; transform: scale(1); }
+      0% { opacity: 0.6; transform: scale(0.36); animation-timing-function: ease-out; }
+      85%, 100% { opacity: 0; transform: scale(1); }
     }
     .ab-pin--solid {
       width: 18px;
@@ -2582,13 +2581,16 @@
         }, 280);
       }
 
+      // 波紋の始まりを共通の時計にそろえ、あとから出た印も同時に広がるようにする
+      document.addEventListener('animationstart', function (e) {
+        if (e.animationName !== 'ab-ripple' || !e.target.getAnimations) return;
+        e.target.getAnimations().forEach(function (a) { a.startTime = 0; });
+      });
+
       function createPinIcon(meta) {
-        // 周期と始まりを印ごとにずらし、波紋がそろわないようにする
-        const dur = 4 + Math.random() * 1.5;
-        const timing = '--ripple-dur:' + dur.toFixed(2) + 's;--ripple-delay:-' + (Math.random() * dur).toFixed(2) + 's';
         return L.divIcon({
           className: 'ab-pin-wrap',
-          html: '<span class="ab-ripple" style="--pin-color:' + meta.color + ';' + timing + '"></span>' +
+          html: '<span class="ab-ripple" style="--pin-color:' + meta.color + '"></span>' +
             '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
           iconSize: [32, 32],
           iconAnchor: [16, 16],
