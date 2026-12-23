@@ -1335,6 +1335,7 @@
     .pop-links button:hover { filter: brightness(0.96); }
     .entry:focus-visible { outline: 2.5px solid var(--accent); outline-offset: -2px; }
     .place-open, .place-close { display: none; }
+    .about-sub { margin: 8px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
 
     /* =================================================================
        モバイル：上部を大きな地図領域に開放＋下部末尾にフッタータイトル
@@ -1843,6 +1844,7 @@
           <li><span class="sym sym--ring" style="--sym-color:#3f444c" aria-hidden="true"></span>現存しない</li>
           <li><span class="sym sym--muted" style="--sym-color:#6b7280" aria-hidden="true"></span>不明</li>
         </ul>
+        <p class="about-sub">吹き出しに「（推定）」とあるものは、投稿の内容や建物の種類から推し量ったもので、現地や資料では確かめていません。お出かけの前にご確認ください。</p>
       </section>
 
       <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。地図と航空写真の出典は国土地理院です。建物の位置の一部に、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> のデータを利用しています。場所の検索には国土地理院の検索サービスを利用し、入力した語は同サービスへ送られます。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</p>
@@ -2320,7 +2322,13 @@
       const markerLayer = L.layerGroup().addTo(map);
       const markersByIdx = new Map();
 
+      // status は「現存」「現存しない」「不明」。投稿内容などからの推定には「（推定）」が付く
+      function isEstimated(raw) {
+        return /（推定）$/.test(String(raw || '').trim());
+      }
+
       function normalizeStatus(raw) {
+        raw = String(raw == null ? '' : raw).replace(/（推定）\s*$/, '');
         const s = String(raw == null ? '' : raw).trim();
         if (s === '現存') return '現存';
         if (s === '現存しない' || s === '解体' || s === '滅失') return '現存しない';
@@ -2653,7 +2661,7 @@
             '<div class="pop-meta-top">' +
               '<span class="st-tag" style="--sym-color:' + meta.color + ';--tag-color:' + meta.textColor + '">' +
                 '<span class="sym sym--' + meta.shape + '" style="--sym-color:' + meta.color + '"></span>' +
-                escapeHtml(meta.label) +
+                escapeHtml(meta.label + (isEstimated(it.status) ? '（推定）' : '')) +
               '</span>' +
               '<span class="pop-dist">約 ' + escapeHtml(distStr) + '</span>' +
             '</div>' +
