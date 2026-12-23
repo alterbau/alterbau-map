@@ -909,7 +909,7 @@
       opacity: 0;
       animation: ab-ripple 2.4s linear infinite;
     }
-    .ab-pin { position: relative; }
+    .ab-ripple-wrap { background: transparent; border: none; }
     @keyframes ab-ripple {
       0% { opacity: 0.6; transform: scale(0.36); animation-timing-function: ease-out; }
       85%, 100% { opacity: 0; transform: scale(1); }
@@ -2200,6 +2200,9 @@
       const cmpOldEl = document.getElementById('cmpOld');
       const cmpBtn = document.getElementById('cmpBtn');
       const COMPARE_DEFAULT_LAYER = 'ort_1974';
+      const ripplePane = map.createPane('ripples');
+      ripplePane.style.zIndex = 590;
+      ripplePane.style.pointerEvents = 'none';
       const comparePane = map.createPane('compareNow');
       comparePane.style.zIndex = 250;
       comparePane.style.pointerEvents = 'none';
@@ -2587,11 +2590,19 @@
         e.target.getAnimations().forEach(function (a) { a.startTime = 0; });
       });
 
+      function createRippleIcon(meta) {
+        return L.divIcon({
+          className: 'ab-ripple-wrap',
+          html: '<span class="ab-ripple" style="--pin-color:' + meta.color + '"></span>',
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+      }
+
       function createPinIcon(meta) {
         return L.divIcon({
           className: 'ab-pin-wrap',
-          html: '<span class="ab-ripple" style="--pin-color:' + meta.color + '"></span>' +
-            '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
+          html: '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
           iconSize: [32, 32],
           iconAnchor: [16, 16],
           popupAnchor: [0, -16],
@@ -2679,6 +2690,14 @@
             encodeURIComponent(it.lat + ',' + it.lng);
           const reportUrl = buildReportUrl(it, meta.label, postUrl);
           const distStr = formatDist(it.dist_m);
+
+          // 波紋は印より下の層に置き、近くの印の上を通らないようにする
+          L.marker([it.lat, it.lng], {
+            icon: createRippleIcon(meta),
+            pane: 'ripples',
+            interactive: false,
+            keyboard: false,
+          }).addTo(markerLayer);
 
           const marker = L.marker([it.lat, it.lng], {
             icon: createPinIcon(meta),
