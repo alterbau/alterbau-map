@@ -893,6 +893,37 @@
       box-sizing: border-box;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
+    /* ホタルのような明かり。印そのものは消えず、まわりの光だけが明滅する */
+    .ab-glow, .ab-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      animation: ab-firefly var(--glow-dur, 4s) ease-in-out var(--glow-delay, 0s) infinite;
+    }
+    .ab-glow {
+      width: 58px;
+      height: 58px;
+      margin: -29px 0 0 -29px;
+      background: radial-gradient(circle, rgba(var(--glow), 1) 0%, rgba(var(--glow), 0.85) 32%, rgba(var(--glow), 0.32) 55%, rgba(var(--glow), 0) 72%);
+    }
+    .ab-core {
+      width: 10px;
+      height: 10px;
+      margin: -5px 0 0 -5px;
+      background: radial-gradient(circle, #fffde0 0%, rgba(255, 250, 170, 0.9) 45%, rgba(255, 250, 170, 0) 100%);
+    }
+    .ab-pin { position: relative; }
+    .ab-glow--solid { --glow: 190, 226, 0; }
+    .ab-glow--muted { --glow: 255, 190, 40; }
+    .ab-glow--ring { --glow: 126, 160, 214; }
+    @keyframes ab-firefly {
+      0%, 12% { opacity: 0; transform: scale(0.55); }
+      48%, 58% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.55); }
+    }
     .ab-pin--solid {
       width: 18px;
       height: 18px;
@@ -1506,6 +1537,8 @@
       .area-btn.is-loading svg,
       .status-wrap.is-loading .status-dot { animation: none; }
       .map-crosshair { transition: none; }
+      .ab-glow { animation: none; opacity: 0.6; }
+      .ab-core { animation: none; }
     }
   </style>
 </head>
@@ -2560,9 +2593,14 @@
       }
 
       function createPinIcon(meta) {
+        // 周期と始まりを印ごとにずらし、そろって点滅しないようにする
+        const dur = 3.6 + Math.random() * 1.6;
+        const timing = '--glow-dur:' + dur.toFixed(2) + 's;--glow-delay:-' + (Math.random() * dur).toFixed(2) + 's';
         return L.divIcon({
           className: 'ab-pin-wrap',
-          html: '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
+          html: '<span class="ab-glow ab-glow--' + meta.shape + '" style="' + timing + '"></span>' +
+            '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>' +
+            '<span class="ab-core" style="' + timing + '"></span>',
           iconSize: [32, 32],
           iconAnchor: [16, 16],
           popupAnchor: [0, -16],
