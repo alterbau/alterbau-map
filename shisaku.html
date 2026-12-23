@@ -1008,6 +1008,50 @@
       color: #ffffff;
     }
     .pop-links a:hover { filter: brightness(0.96); }
+    .pop-more summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 19px;
+      background: rgba(20, 22, 31, 0.05);
+    }
+    .pop-more summary::-webkit-details-marker { display: none; }
+    .pop-more summary:hover { filter: brightness(0.96); }
+    .pop-more summary svg { width: 14px; height: 14px; transition: transform 0.15s; }
+    .pop-more[open] summary svg { transform: rotate(180deg); }
+    .pop-more ul {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      max-height: 132px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 1px solid rgba(20, 22, 31, 0.1);
+      border-radius: 12px;
+    }
+    .pop-more li + li { border-top: 1px solid rgba(20, 22, 31, 0.07); }
+    .pop-links .pop-more li a, .pop-links .pop-more li a:first-child {
+      min-height: 36px;
+      border-radius: 0;
+      background: none;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .pop-links .pop-more li a:hover { background: rgba(47, 111, 237, 0.08); }
+    .has-popup .map-crosshair { visibility: hidden; }
+    @media (max-width: 767px) { .has-popup .fab-gps { visibility: hidden; } }
+    @media (max-height: 640px) { .pop-more ul { max-height: 84px; } }
+    /* 画面の小さいときは、選んでいる間だけほかのボタンをたたむ */
+    @media (max-width: 767px) {
+      .pop-links:has(.pop-more[open]) > :not(.pop-more),
+      .pop-links:has(.pop-more[open]) + .pop-report { display: none; }
+    }
     .pop-report {
       margin-top: 9px;
       padding-top: 7px;
@@ -2202,8 +2246,14 @@
         compareX += step;
         placeCompare();
       });
-      map.on('popupopen', () => cmpEl.classList.add('is-behind'));
-      map.on('popupclose', () => cmpEl.classList.remove('is-behind'));
+      map.on('popupopen', () => {
+        cmpEl.classList.add('is-behind');
+        document.body.classList.add('has-popup');
+      });
+      map.on('popupclose', () => {
+        cmpEl.classList.remove('is-behind');
+        document.body.classList.remove('has-popup');
+      });
       map.on('move zoomend viewreset', placeCompare);
       map.on('resize', () => { compareX = null; placeCompare(); });
 
@@ -2270,6 +2320,24 @@
         } catch {
           return '';
         }
+      }
+
+      // url は「代表の投稿#ほかの投稿ID,ほかの投稿ID」。# 以降がなければ記録は1件
+      function splitPosts(raw) {
+        const [main, rest] = safePostUrl(raw).split('#');
+        const base = main.replace(/[0-9]+$/, '');
+        const ids = /^https:\/\/x\.com\/alterbau\/status\/$/.test(base) && rest
+          ? rest.split(',').filter((id) => /^[0-9]{5,20}$/.test(id))
+          : [];
+        return { main, others: ids.map((id) => ({ url: base + id, label: postDateLabel(id) })) };
+      }
+
+      // 投稿IDから投稿日（日本時間）を求める。2010年11月より前のIDには日時が入っていない
+      function postDateLabel(id) {
+        const n = BigInt(id);
+        if (n < 29700000000n) return '2010年';
+        const d = new Date(Number(n >> 22n) + 1288834974657 + 9 * 3600 * 1000);
+        return d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日';
       }
 
       function buildReportUrl(it, stLabel, postUrl) {
@@ -2539,7 +2607,7 @@
 
         filtered.forEach(({ it, idx, stKey }, displayPos) => {
           const meta = STATUS_META[stKey];
-          const postUrl = safePostUrl(it.url);
+          const { main: postUrl, others } = splitPosts(it.url);
           const gmapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
             encodeURIComponent(it.lat + ',' + it.lng);
           const reportUrl = buildReportUrl(it, meta.label, postUrl);
@@ -2562,12 +2630,25 @@
             '<h3 class="pop-title">' + escapeHtml(it.name) + '</h3>' +
             '<div class="pop-links">' +
               (postUrl ? '<a href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener noreferrer"><span>@alterbau の記録を開く</span><span aria-hidden="true">↗</span></a>' : '') +
+              (others.length ? '<details class="pop-more"><summary><span>ほかの記録を選ぶ（' + others.length + '件）</span>' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>' +
+                others.map((o) => '<li><a href="' + escapeHtml(o.url) + '" target="_blank" rel="noopener noreferrer"><span>' + o.label + 'の投稿</span><span aria-hidden="true">↗</span></a></li>').join('') +
+                '</ul></details>' : '') +
               '<button type="button" data-compare="' + idx + '"><span>この場所の今昔を見比べる</span></button>' +
               '<a href="' + escapeHtml(gmapUrl) + '" target="_blank" rel="noopener noreferrer"><span>Googleマップで見る</span><span aria-hidden="true">↗</span></a>' +
             '</div>' +
             (reportUrl ? '<div class="pop-report"><a href="' + escapeHtml(reportUrl) + '" target="_blank" rel="noopener noreferrer">情報の修正を知らせる</a></div>' : '');
 
-          marker.bindPopup(popHtml, { maxWidth: 280, minWidth: 210 });
+          const popEl = document.createElement('div');
+          popEl.innerHTML = popHtml;
+          marker.bindPopup(popEl, { maxWidth: 280, minWidth: 210 });
+          const moreEl = popEl.querySelector('.pop-more');
+          if (moreEl) {
+            moreEl.addEventListener('toggle', () => {
+              if (marker.isPopupOpen()) marker.getPopup().update();
+            });
+            marker.on('popupclose', () => { moreEl.open = false; });
+          }
           marker.on('click', () => {
             applyPopupPadding(marker);
             setActiveEntry(idx, true);
