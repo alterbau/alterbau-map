@@ -893,36 +893,27 @@
       box-sizing: border-box;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    /* ホタルのような明かり。印そのものは消えず、まわりの光だけが明滅する */
-    .ab-glow, .ab-core {
+    /* 小さな波紋。印そのものは動かさず、細い輪だけが広がって消える */
+    .ab-ripple {
       position: absolute;
       left: 50%;
       top: 50%;
+      box-sizing: border-box;
+      width: 40px;
+      height: 40px;
+      margin: -20px 0 0 -20px;
       border-radius: 50%;
+      border: 2px solid var(--pin-color);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
       pointer-events: none;
       opacity: 0;
-      animation: ab-firefly var(--glow-dur, 6s) ease-in-out var(--glow-delay, 0s) infinite;
-    }
-    .ab-glow {
-      width: 42px;
-      height: 42px;
-      margin: -21px 0 0 -21px;
-      background: radial-gradient(circle, rgba(var(--glow), 0.7) 0%, rgba(var(--glow), 0.6) 40%, rgba(var(--glow), 0.22) 58%, rgba(var(--glow), 0) 72%);
-    }
-    .ab-core {
-      width: 14px;
-      height: 14px;
-      margin: -7px 0 0 -7px;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0) 100%);
+      animation: ab-ripple var(--ripple-dur, 4.5s) ease-out var(--ripple-delay, 0s) infinite;
     }
     .ab-pin { position: relative; }
-    .ab-glow--solid { --glow: 104, 190, 156; }
-    .ab-glow--muted { --glow: 160, 170, 186; }
-    .ab-glow--ring { --glow: 138, 156, 184; }
-    @keyframes ab-firefly {
-      0%, 12% { opacity: 0; transform: scale(0.75); }
-      48%, 58% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(0.75); }
+    @keyframes ab-ripple {
+      0% { opacity: 0; transform: scale(0.42); }
+      8% { opacity: 0.95; }
+      65%, 100% { opacity: 0; transform: scale(1); }
     }
     .ab-pin--solid {
       width: 18px;
@@ -1537,8 +1528,7 @@
       .area-btn.is-loading svg,
       .status-wrap.is-loading .status-dot { animation: none; }
       .map-crosshair { transition: none; }
-      .ab-glow { animation: none; opacity: 0.6; }
-      .ab-core { animation: none; }
+      .ab-ripple { animation: none; }
     }
   </style>
 </head>
@@ -2593,14 +2583,13 @@
       }
 
       function createPinIcon(meta) {
-        // 周期と始まりを印ごとにずらし、そろって点滅しないようにする
-        const dur = 5.5 + Math.random() * 2;
-        const timing = '--glow-dur:' + dur.toFixed(2) + 's;--glow-delay:-' + (Math.random() * dur).toFixed(2) + 's';
+        // 周期と始まりを印ごとにずらし、波紋がそろわないようにする
+        const dur = 4 + Math.random() * 1.5;
+        const timing = '--ripple-dur:' + dur.toFixed(2) + 's;--ripple-delay:-' + (Math.random() * dur).toFixed(2) + 's';
         return L.divIcon({
           className: 'ab-pin-wrap',
-          html: '<span class="ab-glow ab-glow--' + meta.shape + '" style="' + timing + '"></span>' +
-            '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>' +
-            '<span class="ab-core" style="' + timing + '"></span>',
+          html: '<span class="ab-ripple" style="--pin-color:' + meta.color + ';' + timing + '"></span>' +
+            '<span class="ab-pin ab-pin--' + meta.shape + '" style="--pin-color:' + meta.color + '"></span>',
           iconSize: [32, 32],
           iconAnchor: [16, 16],
           popupAnchor: [0, -16],
