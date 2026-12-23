@@ -1192,6 +1192,11 @@
     }
     .about-count strong { font-family: var(--font-num); font-size: 1.23em; font-weight: 700; margin: 0 1px 0 0.2em; }
     .about-count span { font-size: 0.86em; color: var(--ink-3); }
+    .about-list strong { font-weight: 700; }
+    .about-home .about-sub { margin: 0; }
+    @media (display-mode: standalone) {
+      .about-home { display: none; }
+    }
     .about-text { margin: 0; font-size: 13px; line-height: 1.75; }
     .about-list a, .about-text a { color: var(--accent-hover); }
     .about-steps {
@@ -1921,6 +1926,16 @@
           <li><span class="sym sym--muted" style="--sym-color:#6b7280" aria-hidden="true"></span>不明</li>
         </ul>
         <p class="about-sub">吹き出しに「（推定）」とあるものは、投稿の内容や建物の種類から推し量ったもので、現地や資料では確かめていません。お出かけの前にご確認ください。</p>
+      </section>
+
+      <section class="about-sec about-home">
+        <h3 class="about-h">スマホのホーム画面に追加する</h3>
+        <p class="about-text">ホーム画面にこの地図のアイコンを置くと、アプリのようにすぐ開けます。</p>
+        <ul class="about-list">
+          <li><strong>iPhone（Safari）</strong>：共有ボタン（四角から上向きの矢印）を押し、「ホーム画面に追加」を選びます。共有ボタンが見当たらないときは、アドレス欄の近くのメニューから「共有」へ進んでください。「ホーム画面に追加」が出ないときは、一覧を下へ送るか、「その他」を開きます。</li>
+          <li><strong>Android（Chrome）</strong>：右上の「︙」を押し、「ホーム画面に追加」または「インストール」を選びます。</li>
+        </ul>
+        <p class="about-sub">機種や版によって、名前や場所が少し違うことがあります。</p>
       </section>
 
       <section class="about-sec">
