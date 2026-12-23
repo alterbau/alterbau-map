@@ -510,6 +510,22 @@
       color: var(--ink-2);
       white-space: nowrap;
     }
+    .trial-tag {
+      flex-shrink: 0;
+      align-self: center;
+      padding: 2px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.4;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .about-title .trial-tag { display: inline-block; margin-left: 8px; vertical-align: 3px; }
     .brand-en {
       margin: 3px 0 0;
       font-family: var(--font-num);
@@ -1156,6 +1172,17 @@
       color: var(--ink-2);
       letter-spacing: 0.04em;
     }
+    .about-list {
+      margin: 0;
+      padding: 0 0 0 1.2em;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .about-text { margin: 0; font-size: 13px; line-height: 1.75; }
+    .about-list a, .about-text a { color: var(--accent-hover); }
     .about-steps {
       margin: 0;
       padding: 0;
@@ -1501,12 +1528,20 @@
         white-space: nowrap;
       }
       .brand-by { font-size: 10.5px; letter-spacing: 0.02em; }
+      .trial-tag { padding: 1px 6px; font-size: 10px; letter-spacing: 0.02em; }
       .brand-en { margin: 1px 0 0; font-size: 8.5px; letter-spacing: 0.1em; }
       .head-gsi { display: inline; }
       .about-btn { width: 32px; height: 32px; margin: 0; }
       .about-btn svg { width: 18px; height: 18px; }
 
       .panel-foot { display: none; }
+    }
+    @media (max-width: 359px) {
+      .brand-by { display: none; }
+      .about-title .trial-tag { margin-left: 0; }
+    }
+    @media (min-width: 768px) {
+      .brand-by { display: none; } /* 下の行に @alterbau があるため、題名の横は省く */
     }
     @media (min-width: 768px) and (max-width: 1080px) {
       .top-btn.hide-sm, .top-btn .hide-sm { display: none; }
@@ -1767,6 +1802,7 @@
           <div>
             <div class="brand-row">
               <h1 class="brand-title">日刊旧建築の地図</h1>
+              <span class="trial-tag">試験公開</span>
               <span class="brand-by">@alterbau</span>
             </div>
             <p class="brand-en" lang="en">@alterbau Archive Map<span class="head-gsi"> / 出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a></span></p>
@@ -1828,7 +1864,7 @@
       </div>
 
       <footer class="panel-foot">
-        <span>位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。データの無断転載・一括取得・二次配布はご遠慮ください。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</span>
+        <span>試験公開中です。位置や現存状況には誤りがあります。お住まいの建物も含まれますので、公道から静かにご覧いただき、立ち入りや声かけはご遠慮ください。データの無断転載・一括取得・二次配布はご遠慮ください。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</span>
         <span class="copy">© 日刊旧建築（@alterbau）</span>
       </footer>
     </aside>
@@ -1839,7 +1875,7 @@
     <div class="about-inner">
       <div class="about-head">
         <div>
-          <h2 id="aboutTitle" class="about-title" tabindex="-1" autofocus>日刊旧建築の地図</h2>
+          <h2 id="aboutTitle" class="about-title" tabindex="-1" autofocus>日刊旧建築の地図<span class="trial-tag">試験公開</span></h2>
           <p class="about-en" lang="en">@alterbau Archive Map</p>
         </div>
         <button id="aboutCloseBtn" class="lp-close" type="button" aria-label="閉じる">
@@ -1848,6 +1884,11 @@
       </div>
 
       <p class="about-lead">「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるための地図です。旧い建物を網羅した一覧ではありませんが、現存するものも解体されたものも、扱った記録の所在をその場所に残しています。</p>
+
+      <section class="about-sec">
+        <h3 class="about-h">試験公開について</h3>
+        <p class="about-text">この地図は、内容を確かめながら育てている途中です。位置や現存状況には誤りがあります。掲載の内容や機能は、予告なく変えることがあります。</p>
+      </section>
 
       <section class="about-sec">
         <h3 class="about-h">使い方</h3>
@@ -1868,7 +1909,26 @@
         <p class="about-sub">吹き出しに「（推定）」とあるものは、投稿の内容や建物の種類から推し量ったもので、現地や資料では確かめていません。お出かけの前にご確認ください。</p>
       </section>
 
-      <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。見学・撮影は公道からの外観や各施設のルールを守ってお楽しみください。地図と航空写真の出典は国土地理院です。建物の位置の一部に、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> のデータを利用しています。場所の検索には国土地理院の検索サービスを利用し、入力した語は同サービスへ送られます。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</p>
+      <section class="about-sec">
+        <h3 class="about-h">訪ねるときのお願い</h3>
+        <ul class="about-list">
+          <li>お住まいや、お仕事で使われている建物も含まれます。地図に載っていても、見学できるとは限りません。</li>
+          <li>公開されていない建物は、公道から静かにご覧ください。敷地への立ち入りや、お住まいの方への声かけ、呼び鈴はご遠慮ください。</li>
+          <li>人物や表札、洗濯物、車のナンバーなどが写り込まないよう、ご配慮ください。</li>
+          <li>公開施設では、開館日と各施設のきまりをご確認ください。</li>
+        </ul>
+      </section>
+
+      <section class="about-sec">
+        <h3 class="about-h">掲載の取りやめ・誤りのご連絡</h3>
+        <ul class="about-list">
+          <li>お住まいの方や所有者の方で、掲載を望まれない場合は、<a href="https://docs.google.com/forms/d/e/1FAIpQLSeG0EnLGNnxJpPOMXbN_L9ut-sAuu6M8VZKoOi2O19yxeHwTQ/viewform" target="_blank" rel="noopener noreferrer">連絡フォーム</a>で「その他」を選び、建物名と「掲載の取りやめ」とお書きください。理由は要りません。連絡を確かめしだい、先に地図から外します。</li>
+          <li>誤りのご指摘も同じフォームで承ります。建物の吹き出しの「情報の修正を知らせる」からですと、建物名が自動で入ります。月に一度を目安に、まとめて確かめます。</li>
+          <li>個別のお返事はいたしかねます。ご了承ください。</li>
+        </ul>
+      </section>
+
+      <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。地図と航空写真の出典は国土地理院です。建物の位置の一部に、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> のデータを利用しています。場所の検索には国土地理院の検索サービスを利用し、入力した語は同サービスへ送られます。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</p>
 
       <button id="aboutOkBtn" class="btn-gps" type="button">地図を見る</button>
     </div>
