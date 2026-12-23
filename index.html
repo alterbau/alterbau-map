@@ -1181,6 +1181,16 @@
       font-size: 13px;
       line-height: 1.7;
     }
+    .about-count {
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-sub);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .about-count strong { font-family: var(--font-num); font-size: 18px; font-weight: 700; margin-right: 2px; }
+    .about-count span { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
     .about-text { margin: 0; font-size: 13px; line-height: 1.75; }
     .about-list a, .about-text a { color: var(--accent-hover); }
     .about-steps {
@@ -1884,6 +1894,9 @@
       </div>
 
       <p class="about-lead">「日刊旧建築」（@alterbau）で取り上げてきたニュースや投稿を、場所からたどるための地図です。旧い建物を網羅した一覧ではありませんが、現存するものも解体されたものも、扱った記録の所在をその場所に残しています。</p>
+
+      <!-- 件数は手で直す。地図のデータを増減したら、数と日付を書き換える -->
+      <p class="about-count">掲載している建物　<strong>4,763</strong>件<span>（2026年12月24日現在）</span></p>
 
       <section class="about-sec">
         <h3 class="about-h">試験公開について</h3>
