@@ -118,9 +118,9 @@
       z-index: 1;
     }
 
-    /* 未撮影エリアの背面に敷く淡色地図（写真エリアと自然に見分ける） */
-    .ab-underlay-tile {
-      filter: saturate(0.45);
+    /* 淡色地図は、紙のような温かい色に加工する（未撮影エリアの背面に敷くときも同じ） */
+    .ab-pale-tile {
+      filter: sepia(0.3) saturate(0.75) brightness(1.02);
     }
 
     /* 地図を動かしたときに現れる中央照準（検索中心の目安） */
@@ -1502,7 +1502,7 @@
         overflow: hidden;
       }
       .panel-controls { order: 1; padding: 8px 12px 4px; gap: 5px; }
-      .btn-gps { display: none; }
+      #gpsBtn { display: none; }
       .radius-label { font-size: 11px; }
       .seg-btn { min-height: 28px; font-size: 10.5px; }
 
@@ -1615,7 +1615,7 @@
           <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/>
           <path d="M9 4v14M15 6v14"/>
         </svg>
-        <span id="layerNow" class="layer-now">標準地図</span>
+        <span id="layerNow" class="layer-now">淡色地図</span>
       </button>
       <button id="cmpBtn" class="top-btn glass" type="button" aria-pressed="false" aria-label="昔の航空写真と今を見比べる">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1957,7 +1957,7 @@
         </ul>
       </section>
 
-      <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。地図と航空写真の出典は国土地理院です。建物の位置の一部に、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> のデータを利用しています。場所の検索には国土地理院の検索サービスを利用し、入力した語は同サービスへ送られます。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</p>
+      <p class="about-note">位置はおおよその目安です。建物の有無や状況は投稿時点・更新時点のものです。地図と航空写真の出典は国土地理院です（淡色地図は色を加工しています）。建物の位置の一部に、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> のデータを利用しています。場所の検索には国土地理院の検索サービスを利用し、入力した語は同サービスへ送られます。アクセス傾向の把握のため、Cookieを使用しない匿名のアクセス解析を利用しています。</p>
 
       <button id="aboutOkBtn" class="btn-gps" type="button">地図を見る</button>
     </div>
@@ -1982,7 +1982,7 @@
       const MAX_RESULTS = 25;
       const ALLOWED_RADII = [500, 1000, 3000, 5000, 10000, 20000];
 
-      const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>';
+      const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>（淡色地図は色を加工）';
       const LAYER_STORAGE_KEY = 'alterbau-map-layer';
       // 欠損タイル置換用の1x1透明GIF（追加通信なし）
       const TRANSPARENT_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -2224,6 +2224,45 @@
         hintTimer = setTimeout(updateMissingHint, 120);
       }
 
+      // 地図の画像が届かないまま止まると、その区画だけ空白で残る。6秒待っても届かない画像は、
+      // 接続のしかた（crossOrigin の有無で別の接続になる）とアドレスの末尾を替えて読み直す。
+      // 画像がないと返ってきた区画は、全国にそろっている「地図」だけ1回読み直す。
+      const Tiles = L.TileLayer.extend({
+        createTile(coords, done) {
+          const img = document.createElement('img');
+          const url = this.getTileUrl(coords);
+          const again = this.options.again;
+          let tries = 0;
+          let timer = null;
+          const ok = () => { stop(); done(null, img); };
+          const stop = () => { clearTimeout(timer); img.onload = null; img.onerror = null; };
+          const load = () => {
+            clearTimeout(timer);
+            if (tries === 2) img.removeAttribute('crossorigin'); else img.crossOrigin = 'anonymous';
+            img.src = tries ? url + '?r=' + tries : url;
+            if (tries < 3) {
+              timer = setTimeout(() => { if (img.onload === ok) { tries += 1; load(); } }, 6000);
+            }
+          };
+          img.alt = '';
+          img.onload = ok;
+          img.onerror = () => {
+            clearTimeout(timer);
+            if (again && tries < 1) {
+              tries += 1;
+              timer = setTimeout(() => { if (img.onload === ok) load(); }, 1500);
+              return;
+            }
+            stop();
+            img.removeAttribute('crossorigin');
+            img.src = TRANSPARENT_TILE;
+            done(new Error('tile'), img);
+          };
+          load();
+          return img;
+        },
+      });
+
       function setMapLayer(id, opts) {
         const options = opts || {};
         const def = MAP_LAYERS.find((l) => l.id === id) || MAP_LAYERS[0];
@@ -2235,12 +2274,13 @@
         const needsUnderlay = def.group !== 'map';
         if (needsUnderlay) {
           if (!underlayLayer) {
-            underlayLayer = L.tileLayer(PALE_TILE_URL, {
+            underlayLayer = new Tiles(PALE_TILE_URL, {
+              again: true,
               maxNativeZoom: 18,
               maxZoom: 18,
               zIndex: 1,
               opacity: 0.65,
-              className: 'ab-underlay-tile',
+              className: 'ab-pale-tile',
               errorTileUrl: TRANSPARENT_TILE,
               attribution: '',
             }).addTo(map);
@@ -2251,10 +2291,12 @@
         }
 
         if (activeTileLayer) map.removeLayer(activeTileLayer);
-        const layer = L.tileLayer(def.url, {
+        const layer = new Tiles(def.url, {
+          again: def.group === 'map',
           maxNativeZoom: def.maxZoom,
           maxZoom: 18,
           zIndex: 2,
+          className: def.id === 'pale' ? 'ab-pale-tile' : '',
           errorTileUrl: needsUnderlay ? TRANSPARENT_TILE : '',
           attribution: GSI_ATTR,
         });
@@ -2334,7 +2376,7 @@
           layerBeforeCompare = isOldPhoto(activeLayerDef) ? null : activeLayerDef.id;
           compareOn = true;
           compareY = null;
-          compareLayer = L.tileLayer(MAP_LAYERS.find((l) => l.id === 'seamlessphoto').url, {
+          compareLayer = new Tiles(MAP_LAYERS.find((l) => l.id === 'seamlessphoto').url, {
             pane: 'compareNow',
             maxNativeZoom: 18,
             maxZoom: 18,
@@ -2428,7 +2470,7 @@
       let savedLayer = null;
       try { savedLayer = localStorage.getItem(LAYER_STORAGE_KEY); } catch (e) { savedLayer = null; }
       const initialLayerId = initialParams.layer
-        || (savedLayer && MAP_LAYERS.some((l) => l.id === savedLayer) ? savedLayer : 'std');
+        || (savedLayer && MAP_LAYERS.some((l) => l.id === savedLayer) ? savedLayer : 'pale');
       setMapLayer(initialLayerId, { persist: false, syncUrl: false });
 
       const searchAreaGroup = L.layerGroup().addTo(map);
